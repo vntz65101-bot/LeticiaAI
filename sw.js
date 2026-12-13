@@ -1,0 +1,1 @@
+self.addEventListener('push',e=>e.waitUntil(self.registration.showNotification('Letícia AI',{body:'Nova mensagem no grupo',icon:'./icon.png',tag:'leticia-chat'})));self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(a=>a.length?a[0].focus():clients.openWindow('./')))});
