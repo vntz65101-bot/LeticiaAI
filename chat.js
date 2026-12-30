@@ -1,9 +1,10 @@
 'use strict';
 const chat=$('chat'),messages=new Map(),bubbles=new Map(),pending=new Map(),loaded=new Map(),input=$('msg');
-const labels={video:'Vídeo',sticker:'Figurinha',image:'Foto',audio:'Áudio',deleted:'Mensagem apagada',poll:'Enquete'};
+const labels={file:'Arquivo',video:'Vídeo',sticker:'Figurinha',image:'Foto',audio:'Áudio',deleted:'Mensagem apagada',poll:'Enquete'};
 const excerpt=m=>labels[m.kind]||(/^YT_VIDEO:/.test(m.body)?'Vídeo':m.body||'');
 const itemKey=(k,r=room)=>'leticia49_'+k+'_'+r;
 const hour=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+let stamp51=null,offline51=0,latency51=0,skips51=0;
 let epoch=0,again=false,canPage=false,paging=false,atEnd=true,first=true,pin,unread=0,waitingAI=false,participants=[];
 let maxRead=0,acked='',ackTimer,bottomUnread=0,historySeq=0;
 function day(t){
@@ -52,14 +53,14 @@ async function call(action='sync',extra={}){
  }finally{clearTimeout(stop)}
 }
 function enterChat(){
- epoch++;busy=again=canPage=paging=false;participants=[];ai={...aiDefaults};manager=false;revision=0;
+ stamp51=null;offline51=0;epoch++;busy=again=canPage=paging=false;participants=[];ai={...aiDefaults};manager=false;revision=0;
  $('aiOpen').disabled=true;maxRead=0;acked='';first=atEnd=true;unread=0;waitingAI=false;pin=null;
  input.value=flags.saveDrafts?loadJSON(itemKey('draft'),''):'';
  $('status').textContent='Conectando…';chat.innerHTML='<div class="loading"><i></i><i></i><i></i></div>';
  startOrbit();sync();schedule();
 }
 function leaveChat(){
- cancelDrag?.();endOrbit(true);saveDraft();epoch++;clearTimeout(timer);clearTimeout(ackTimer);maxRead=0;input.value='';$('mentions')?.remove();
+ stopVoice();closeWatch();cancelDrag?.();endOrbit(true);saveDraft();epoch++;clearTimeout(timer);clearTimeout(ackTimer);maxRead=0;input.value='';$('mentions')?.remove();
  $('pinBar').hidden=$('jump').hidden=$('activeAI').hidden=true;
  document.querySelector('#shorts48 [data-a="close"]')?.click();quiet();visibleSounds.disconnect();readySounds.clear();if(recorder?.state==='paused')stopRecord(true);
  chat.querySelectorAll('audio,video').forEach(a=>a.pause());bubbles.clear();messages.clear();loaded.clear();lastTyping50=0;bottomUnread=0;mediaObserver.disconnect();visibility.disconnect();
@@ -67,9 +68,9 @@ function leaveChat(){
 }
 function schedule(){
  clearTimeout(timer);
- if(room&&!document.hidden)timer=setTimeout(()=>{sync();schedule()},waitingAI?1400:flags.eco?6500:3000)
+ if(room&&!document.hidden)timer=setTimeout(()=>{sync();schedule()},offline51?Math.min(30000,2000*2**offline51):waitingAI?850:following?1400:flags.eco?6500:3000)
 }
-function disconnected(){endOrbit(true);
+function disconnected(){offline51=Math.min(5,offline51+1);endOrbit(true);
  $('status').classList.add('off');$('status').textContent='Sem conexão · tentando de novo';
  if(chat.querySelector('.loading'))chat.replaceChildren(btn('Tentar conectar',()=>sync(),'center'));
 }
@@ -78,9 +79,10 @@ async function sync(){
  if(busy){again=true;return}
  const current=epoch;busy=true;
  try{
-  const d=await call();
+  const start=Date.now(),d=await call('sync',{live:51,stamp:first?null:stamp51});
   if(epoch!==current)return;
   if(![4.9,5].includes(d.version))throw Error('Servidor em atualização');
+  offline51=0;latency51=Date.now()-start;receiveWatch(d,start);
   ai=d.config;manager=d.manager;revision=d.revision;participants=d.people;$('aiOpen').disabled=false;
   $('status').classList.remove('off');presence(participants);
   if(!participants.length)$('status').textContent='Conectado';
@@ -91,6 +93,8 @@ async function sync(){
     $('activeAI').dataset.stop=String(d.canStop);$('activeAI').replaceChildren(orbIcon(),node('span','',ai.name+' está respondendo…'));
     if(d.canStop)$('activeAI').append(btn('Parar',()=>send('stop_ai',{})))
   }
+  if(d.working&&d.draft){const draft=$('activeAI').querySelector('span');if(draft)draft.textContent=d.draft.slice(-220)}
+  if(!first&&d.messages===null&&stamp51&&d.stamp===stamp51){skips51++;ack();return}
   if(first){canPage=d.more;messages.clear()}
   const hidden=hiddenMessages(),filtered=d.messages.filter(x=>!hidden.includes(x.id));
   updateRoom(filtered);
@@ -102,9 +106,10 @@ async function sync(){
    if(m.kind==='deleted')loaded.delete(m.id);
    if(m.client_id)pending.delete(m.client_id);
    if(!first&&!m.mine&&m.id>oldMax&&!atEnd)bottomUnread++;
+   if(flags.readAloud&&!first&&m.ai&&m.kind==='text'&&m.id>oldMax&&m.my_question&&!document.hidden)say51(m.body);
    messages.set(m.id,m)
   }
-  repaint();if(first)endOrbit(false);first=false;cacheRoom(d.messages);ack()
+  repaint();if(first)endOrbit(false);first=false;stamp51=d.stamp||null;cacheRoom(d.messages);rememberOffline(d.messages);ack()
  }catch(e){if(epoch===current)disconnected()}
  finally{if(epoch===current){busy=false;if(again){again=false;sync()}}}
 }
@@ -147,7 +152,7 @@ async function send(action,extra={}){
  const data={...extra,client_id:random(),reply_to:extra.reply_to??replyTo};
  clearReply();$('mentions')?.remove();
  const m={...data,room,name,author:name,mine:1,created:Date.now(),status:'pending',id:data.client_id,data};
- pending.set(m.id,m);atEnd=true;repaint();return submitPending(m);
+ chime51();pending.set(m.id,m);atEnd=true;repaint();return submitPending(m);
 }
 async function submitPending(m){
  if(m.sending||m.room!==room)return;
@@ -159,9 +164,10 @@ async function submitPending(m){
   pending.delete(m.id);
   if(room===m.room){
    const sent={...m,id:result.id,receipt:1,status:null,client_id:m.id};
-   if(['sticker','audio','image','video'].includes(m.kind))loaded.set(result.id,{body:m.body,effect:m.effect});
+   if(['sticker','audio','image','video','file'].includes(m.kind))loaded.set(result.id,{body:m.body,effect:m.effect});
    if(m.kind==='poll')sent.body=JSON.stringify(m.poll);
    if(!messages.has(sent.id))messages.set(sent.id,sent);
+   if(result.waiting){waitingAI=true;schedule()}
    if(result.busyAI)toast('A IA ainda está respondendo. Chame de novo em instantes.');
    repaint();sync()
   }
@@ -361,6 +367,8 @@ function messageOptions(m){
    },'star');
    option('Criar figurinha com esta imagem',async()=>{try{editExisting(await getMedia(m))}catch{toast('Imagem indisponível.')}},'media')
   }
+  if(m.kind==='audio')option('Transcrever áudio',()=>transcribe51(m.id),'sound');
+  if(m.kind==='text'&&m.ai)option(speaking51?'Parar leitura':'Ouvir resposta',()=>say51(m.body),'sound');
   if(m.caption)option('Copiar legenda',()=>navigator.clipboard.writeText(m.caption),'chats');
   if(m.ai&&m.my_question&&m.kind==='text')option('Pedir outra resposta',async()=>{
     const photo=m.reply_kind==='image';
@@ -434,7 +442,7 @@ function openArchive(mode,id){
     if(hiddenMessages().includes(m.id)||m.kind==='deleted')continue;
     const a=node('div','hit');
     a.append(node('small','',m.author+' · '+day(m.created)+' '+hour(m.created)));
-    if(['audio','sticker','image','video'].includes(m.kind)){
+    if(['audio','sticker','image','video','file'].includes(m.kind)){
      const slot=node('div','media '+m.kind);a.append(slot);if(m.caption)format(a,m.caption);if(m.caption)a.append(node('div','',m.caption));archiveObserver.observe(slot);slot.message=m
     }else a.append(node('div','',excerpt(m).slice(0,400)));
     if(!id)a.append(btn('Ir à mensagem',()=>{$('archive').close();goTo(m.id)}));
@@ -458,13 +466,14 @@ async function getMedia(m){
  const current=epoch,result=await call('media',{id:m.id});
  if(epoch!==current||messages.get(m.id)?.kind==='deleted')throw Error();
  if(result.effect)result.effect=JSON.parse(result.effect);
- loaded.set(m.id,result);return result
+ loaded.set(m.id,result);if(loaded.size>36)loaded.delete(loaded.keys().next().value);return result
 }
 async function loadMedia(el,m){
  try{paintMedia(el,m,await getMedia(m))}catch{el.replaceChildren(btn('Carregar de novo',()=>loadMedia(el,m)))}
 }
 function paintMedia(el,m,data){
  el.replaceChildren();
+ if(m.kind==='file')return download51(el,m,data.body);
  if(m.kind==='sticker')return showSticker(el,data);
  if(m.kind==='audio'){const au=new Audio();au.src=data.body;el.append(audioPlayer(au));return}
  if(m.kind==='video'){const v=node('video');v.onplay=()=>document.querySelectorAll('article video,article audio').forEach(el=>{if(el!==v)el.pause()});v.controls=v.playsInline=true;v.preload='metadata';v.src=data.body;el.append(v);return}

@@ -137,3 +137,46 @@ body.joined main>header #aiOpen{color:var(--pop);background:var(--tint);border-r
 #studio.editing #editor label:has(#useTrack){justify-content:center}
 #studio.editing #editor .panes .toolstrip input[type=checkbox]{width:auto}
 #studio.editing #editor input[type=text],#studio.editing #editor input:not([type]){font-size:16px}
+
+/* Letícia 5.1 */
+#videoPanel:not(.playing) .watchAction{display:none}
+#videoPanel .watchAction,.watchInvite{display:flex;align-items:center;justify-content:center;background:var(--tint);color:var(--pop);font-size:13px;min-height:34px;width:100%;border-radius:11px;text-align:center}
+.watchInvite{border-radius:0;flex:none;background:var(--s2);color:var(--ac)}
+#videoPanel.guest .deck button{font-size:12px}
+#videoPanel.playing .watchAction{margin-top:3px}
+#activeAI span:not(.singularity,.dots){overflow-wrap:anywhere;max-height:5.6em;overflow:auto;line-height:1.4;flex:1}
+#voiceSheet textarea,#memory51{font-size:16px;min-height:95px;width:100%;resize:vertical}
+.history51 .sh{position:sticky;top:0;background:var(--s1);z-index:1}
+.history51 select,.history51 input,.vault51 input[type=password]{width:100%;margin:5px 0;font-size:16px;min-width:0}
+.history51 p{padding:12px;border-radius:14px;background:var(--s2);overflow-wrap:anywhere;white-space:pre-wrap}
+.history51 b,.history51 span{display:block}.history51 b{font-size:12px;color:var(--ac);margin-bottom:5px}
+.vault51 h4{font-size:16px;margin:12px 0 6px}
+#preferences .vault51{padding:8px 14px 12px;overflow:visible}
+#preferences .vault51 .row{padding-inline:0;min-height:46px;color:var(--tx)}
+#preferences .vault51 button.row,.vault51 a{color:var(--pop);width:100%;text-align:left}
+.vault51 p,.trim51 p{font-size:14px;line-height:1.45;color:var(--mu);margin:8px 0}
+.vault51 a{display:block;padding:12px;text-align:center;border-radius:12px;background:var(--tint)}
+#preferences .vault51 p[role=status]:not(:empty){padding:12px;background:var(--bg);border-radius:12px;color:var(--tx)}
+.file51{display:block;padding:12px;font-weight:650;border-radius:12px;background:var(--s1);color:var(--ac)}
+.edit51{grid-column:1/-1;display:flex;gap:5px}.edit51:empty{display:none}.edit51 button{flex:1;padding:6px;font-size:13px}
+.trim51 video{width:100%;max-height:40dvh;object-fit:contain;border-radius:16px}.trim51 .row{display:flex;align-items:center;justify-content:space-between}
+#studio .panes .row input[type=range]{min-width:0;max-width:50%}
+@media(prefers-reduced-motion:no-preference){
+ .ambient51 #chat{background-size:140% 140%;animation:skyLight 15s ease-in-out infinite alternate}
+ @keyframes skyLight{from{background-position:10% 0%}to{background-position:95% 80%}}
+ html:not(.noMotion48) #chat article.mine.new{animation:send51 var(--duration) cubic-bezier(.2,.8,.25,1.14) both;transform-origin:bottom right}
+ @keyframes send51{from{opacity:.35;transform:translateY(8px) scale(.95)}}
+}
+#videoPanel .deck{grid-template-columns:repeat(5,minmax(0,1fr));touch-action:pan-y;gap:0;user-select:none}
+#videoPanel .deck input{margin:1px 0;height:18px;max-width:none;min-width:0;touch-action:none}
+#videoPanel .deck button{position:relative;display:grid;place-items:center;width:100%;height:44px;min-height:44px;font-size:14px;border-radius:14px;color:var(--tx);touch-action:manipulation}
+#videoPanel .deck button svg{height:21px;width:21px;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none}
+#videoPanel .deck button:nth-child(2) svg,#videoPanel .deck button:nth-child(4) svg{fill:currentColor}
+#videoPanel .deck >button:nth-child(3){background:var(--ac);color:var(--on);border-radius:50%;width:40px;min-height:40px;height:40px;justify-self:center}
+#videoPanel .deck button:nth-child(6) svg{stroke-width:4}
+#videoPanel .deck button:active{background:var(--tint);transform:scale(.91)}
+#videoPanel.guest .deck>*{pointer-events:auto;opacity:1}
+#videoPanel .deck :disabled{opacity:.35!important}
+#videoPanel .extraDeck{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+#chat .speaker.sounding51{background:var(--ac);color:var(--on);box-shadow:0 0 0 4px var(--tint)}
+#videoPanel .extraDeck.shortTools{grid-template-columns:1fr 1fr}

@@ -17,11 +17,12 @@ const visibleSounds=new IntersectionObserver(entries=>{
 function quiet(){
  cancelAnimationFrame(soundFrame);
  const a=playingSound;playingSound=null;
- if(a){a.onplaying=a.onended=a.onerror=null;a.pause()}
+ if(a){a.marker?.classList.remove("sounding51");a.marker=null;a.onplaying=a.onended=a.onerror=null;a.pause()}
 }
-function playEffect(effect){
+function playEffect(effect,marker){
  quiet();if(!effect?.sound)return;
- const a=playingSound=prepareSound(effect);
+ const a=playingSound=prepareSound(effect);a.volume=Math.max(0,Math.min(1,(prefs.stickerVolume??100)/100));
+ a.marker=marker;
  const limit=Math.min(10,(Number(effect.ms)||10000)/1000);
  if(a.currentTime||a.ended)a.currentTime=0;
  const current=()=>playingSound===a&&a.onended===finish;
@@ -36,6 +37,7 @@ function playEffect(effect){
  a.onplaying=()=>{
   if(!current())return;
   cancelAnimationFrame(soundFrame);
+  marker?.classList.add("sounding51");
   // Play complete tracks to their natural end. Only trim longer tracks.
   if(!Number.isFinite(a.duration)||a.duration>limit+.001)tick()
  };
@@ -50,7 +52,7 @@ function showSticker(slot,data){
  let im=picture();
  function replay(){
   freeze=false;
-  if(flags.sound&&data.effect?.sound)playEffect(data.effect);
+  if(flags.sound&&data.effect?.sound)playEffect(data.effect,slot.querySelector('.speaker'));
   // Keep the previous frame visible while the new animation decodes.
   const id=++serial,next=picture();
   if(!blob){

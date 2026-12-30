@@ -27,3 +27,22 @@ self.addEventListener('notificationclick',e=>{
  })())
 });
 
+
+const shell51=["./", "./leticia.css?v=5005", "./nova.css?v=5100", "./base.js?v=5005", "./settings.js?v=5100", "./webp.js?v=5010", "./stickers.js?v=5100", "./chat.js?v=5100", "./orbit.js?v=5100", "./media.js?v=5100", "./gallery.js?v=5005", "./layers.js?v=5010", "./player.js?v=5100", "./push.js?v=5012", "./studio.js?v=5016", "./together.js?v=5100", "./voice.js?v=5100", "./backup.js?v=5100", "./extras.js?v=5100"];
+
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const cache=await caches.open('leticia51-shell');
+ await Promise.allSettled(shell51.map(path=>cache.add(new Request(new URL(path,base),{cache:'reload'}))))
+})()));
+self.addEventListener('fetch',e=>{
+ const r=e.request;
+ if(r.method!=='GET'||!r.url.startsWith(base))return;
+ const u=new URL(r.url),home=r.mode==='navigate'&&[base,base+'index.html'].includes(u.origin+u.pathname);
+ if(!home&&!shell51.includes('./'+r.url.slice(base.length)))return;
+ e.respondWith((async()=>{
+  const cache=await caches.open('leticia51-shell'),key=home?base:r.url;
+  if(!home){const hit=await cache.match(key);if(hit)return hit}
+  try{const response=await fetch(r);if(response.ok)await cache.put(key,response.clone()).catch(()=>{});return response}
+  catch{return await cache.match(key)||Response.error()}
+ })())
+});

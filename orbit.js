@@ -7,6 +7,7 @@ function gesture(a,m){
   if(!p)return;
   p=null;cancelDrag=null;clearTimeout(hold);
   if(drag){
+   if(moves())a.animate([{transform:'translateX('+Math.max(0,Math.min(dx,72))+'px)'},{transform:'translateX(-3px)',offset:.74},{transform:'translateX(0)'}],{duration:245,easing:'ease-out'});
    a.classList.remove('drag');a.style.removeProperty('--pull');a.style.setProperty('--progress',0);
    const old=icon;setTimeout(()=>old?.remove(),350);
    if(ok&&dx>=51&&messages.get(m.id)?.kind!=='deleted')chooseReply(m)
@@ -113,7 +114,7 @@ async function forgetRoom(id){
  if(!rooms[id]||!await ask('Apagar “'+rooms[id].title+'” só deste aparelho? As mensagens continuam para o grupo. Guarde o convite para voltar.'))return;
  if(room===id){showRooms();if(history.state?.chat50)history.back()}
  if(rooms[id].push)muteRoom(id).catch(()=>toast('Sem rede para desligar alertas desta sala.'));
- delete rooms[id];delete hidden[id];safeSet('leticia48hidden',hidden);
+ localVault('delete',id).catch(()=>{});delete rooms[id];delete hidden[id];safeSet('leticia48hidden',hidden);
  if(localStorage.leticia4room===id)localStorage.removeItem('leticia4room');
  for(const k of ['draft','seen','favorites','cache']){localStorage.removeItem(itemKey(k,id));sessionStorage.removeItem(itemKey(k,id))}
  for(const [k,v] of pending)if(v.room===id)pending.delete(k);

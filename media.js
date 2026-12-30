@@ -20,8 +20,14 @@ function offerVision(body){
 async function clipData(file,url){
  const v=node('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
  await waitFor(v,'loadedmetadata');
- if(!Number.isFinite(v.duration)||v.duration>10.05)throw Error('Escolha um trecho de até 10 segundos.');
- if(file.size<=670000&&['video/mp4','video/webm','video/quicktime'].includes(file.type))return readBlob(file);
+ if(!Number.isFinite(v.duration))throw Error('Não consegui ler a duração.');
+ let start=0,length=v.duration;
+ if(v.duration>10.05||v.duration>1&&await ask('Quer escolher um trecho do vídeo? Cancele para enviar inteiro.')){
+  const range=await trim51(v);if(!range)throw Error('Envio cancelado.');
+  [start,length]=range;
+  if(start){const ready=waitFor(v,'seeked');v.currentTime=start;await ready}
+ }
+ if(!start&&length===v.duration&&file.size<=670000&&['video/mp4','video/webm','video/quicktime'].includes(file.type))return readBlob(file);
  const type=['video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(s=>window.MediaRecorder?.isTypeSupported(s));
  const canvas=node('canvas');if(!type||!canvas.captureStream)throw Error('Neste navegador, envie um clipe de até 650 KB.');
  const scale=Math.min(1,480/Math.max(v.videoWidth,v.videoHeight));canvas.width=2*Math.round(scale*v.videoWidth/2);canvas.height=2*Math.round(scale*v.videoHeight/2);
@@ -34,9 +40,9 @@ async function clipData(file,url){
   rec=new MediaRecorder(out,{mimeType:type,videoBitsPerSecond:365000,audioBitsPerSecond:40000});
   rec.ondataavailable=e=>chunks.push(e.data);
   const done=new Promise((resolve,reject)=>{rec.onstop=resolve;rec.onerror=reject});
-  function loop(){g.drawImage(v,0,0,canvas.width,canvas.height);raf=requestAnimationFrame(loop)}
+  function loop(){if(v.currentTime>=start+length){v.onended();return}g.drawImage(v,0,0,canvas.width,canvas.height);raf=requestAnimationFrame(loop)}
   v.onended=()=>{if(rec.state==='recording')rec.stop()};
-  await v.play();loop();rec.start();timer=setTimeout(v.onended,11000);await done;
+  await v.play();rec.start();loop();timer=setTimeout(v.onended,Math.min(10000,length*1000)+150);await done;
   const b=new Blob(chunks,{type:type.split(';')[0]});if(!b.size||b.size>670000)throw Error('O clipe ficou grande. Tente um trecho menor.');
   return readBlob(b)
  }finally{clearTimeout(timer);cancelAnimationFrame(raf);v.pause();out.getTracks().forEach(t=>t.stop());ac.close()}
@@ -44,7 +50,7 @@ async function clipData(file,url){
 const editLegend=$('legend');
 let pick=-1,selectionId=0;
 function showPick(i){
- pick=i;const p=$('photopreview');p.replaceChildren();editLegend.value=pendingPhotos[i]?.caption||'';
+ pick=i;adjustPhoto();const p=$('photopreview');p.replaceChildren();editLegend.value=pendingPhotos[i]?.caption||'';
  pendingPhotos.forEach((m,j)=>{
   const wrap=node('div',j===i?'picked':''),im=node(m.kind==='image'?'img':'video');
   im.src=m.body;im.playsInline=true;im.muted=true;im.controls=m.kind==='video'&&j===i;
@@ -55,7 +61,7 @@ function showPick(i){
 editLegend.oninput=()=>{if(pendingPhotos[pick])pendingPhotos[pick].caption=editLegend.value};
 $('file').onchange=async()=>{
  const files=Array.from($('file').files).slice(0,8);$('file').value='';if(!files.length)return;
- const seq=epoch,selection=++selectionId;pendingPhotos=[];pick=-1;$('photos').showModal();$('photosend').disabled=editLegend.disabled=true;
+ const seq=epoch,selection=++selectionId;pendingPhotos=[];edits.replaceChildren();pick=-1;$('photos').showModal();$('photosend').disabled=editLegend.disabled=true;
  for(const f of files){
   if(selection!==selectionId||!$('photos').open)return;const url=URL.createObjectURL(f),vid=f.type.startsWith('video/');
   $('photopreview').textContent=vid?'Preparando vídeo…':'Preparando foto…';
@@ -71,7 +77,7 @@ $('file').onchange=async()=>{
 $('photocancel').onclick=()=>$('photos').close();
 $('photos').onclose=()=>{selectionId++;$('photopreview').replaceChildren();pendingPhotos=[]};
 $('photosend').onclick=async()=>{
- const seq=epoch,batch=pendingPhotos.slice();
+ const seq=epoch,batch=pendingPhotos.map(({kind,body,caption})=>({kind,body,caption}));
  for(const m of batch)if(ai.vision&&m.kind==='image'&&callsAI(m.caption)){
   m.vision=await ask('Enviar esta foto à Groq para a Letícia responder à legenda? Se cancelar, só o grupo recebe a foto.');
  }

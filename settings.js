@@ -25,7 +25,7 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
 }));
 $('topNew').onclick=()=>$('addRoom').click();
-const defaults={entryMotion:'Automático',scene:'Supernova',indicator:'Buraco negro',receipt:'Órbitas',theme:'Escuro',accent:'#9674ed',font:16,glass:40,quality:'Automática',anim:'Equilibradas',flags:{
+const defaults={tone51:'Desligado',entryMotion:'Automático',scene:'Supernova',indicator:'Buraco negro',receipt:'Órbitas',theme:'Escuro',accent:'#9674ed',font:16,glass:40,quality:'Automática',anim:'Equilibradas',flags:{
  avatars:true,rounded:true,compact:true,wall:true,keyboard:true,swipe:true,double:true,clock:true,scroll:true,
  previews:true,sound:false,haptic:true,autoplay:true,eco:false,fps:false,presence:true,writing:true,read:true,saveDrafts:true
 }};
@@ -50,6 +50,7 @@ function applyPrefs(){
   root.style.setProperty('--blur',flags.eco?'0px':prefs.glass*.45+'px');
   root.style.setProperty('--duration',prefs.anim==='Suaves'?'360ms':'225ms');
   if(mode==='Escuro'&&prefs.customBG)root.style.setProperty('--bg',prefs.customBG);else root.style.removeProperty('--bg');
+  root.classList.toggle('ambient51',!!flags.ambient&&moves());
   for(const key of ['avatars','rounded','compact','clock','previews','eco'])root.classList.toggle(key,!!flags[key]);
   root.classList.toggle('noMotion48',!moves());
   document.querySelector('meta[name="theme-color"]').content=getComputedStyle(root).getPropertyValue('--bg').trim();
@@ -73,15 +74,15 @@ function toggle(value,onChange){
 function buildSettings(){
  const box=$('preferencesContent');box.replaceChildren();
  const profile=node('div','profile'),ava=node('span','brand');ava.innerHTML=glyph(paths.star);
- const bio=node('div');bio.append(node('b','',$('name').value||'Você'),node('small','','Letícia AI  ·  5.0'));profile.append(ava,bio);box.append(profile);
+ const bio=node('div');bio.append(node('b','',$('name').value||'Você'),node('small','','Letícia AI  ·  5.1'));profile.append(ava,bio);box.append(profile);
  if(room)box.append(withIcon(btn('Personalizar esta conversa',()=>{$('preferences').close();heading.click()},'wide'),'layout'));
  const save=()=>{safeSet(prefKey,prefs);applyPrefs()};
  const menus=[
  ['Aparência','layout',{theme:['Tema','Escuro','Claro','AMOLED','Sistema'],accent:['Cor principal','color'],font:['Tamanho do texto',12,24],glass:['Transparência',0,100],avatars:'Avatares nas mensagens',rounded:'Balões arredondados',compact:'Modo compacto',wall:'Papel de parede por conversa'}],
- ['Movimento e vistos','star',{scene:['Entrada na conversa','Supernova','Buraco negro','Aleatória','Desligada'],entryMotion:['Animação de entrada','Automático','Sempre animar','Reduzida'],indicator:['Digitando','Buraco negro','Três pontos'],receipt:['Confirmações','Órbitas','Clássicas']}],
+ ['Movimento e vistos','star',{ambient:'Luz em movimento no fundo',scene:['Entrada na conversa','Supernova','Buraco negro','Aleatória','Desligada'],entryMotion:['Animação de entrada','Automático','Sempre animar','Reduzida'],indicator:['Digitando','Buraco negro','Três pontos'],receipt:['Confirmações','Órbitas','Clássicas']}],
  ['Conversa','chats',{keyboard:'Manter teclado ao enviar',swipe:'Deslizar para responder',double:'Dois toques para reagir',clock:'Horário das mensagens',scroll:'Acompanhar novas mensagens',previews:'Mostrar cartões de links',saveDrafts:'Salvar rascunhos'}],
  ['Fotos e figurinhas','media',{quality:['Qualidade','Automática','Econômica','HD','Original'],autoplay:'Animar figurinhas automaticamente'}],
- ['Áudio e toque','sound',{sound:'Som nas figurinhas ao tocar',haptic:'Vibrar ao responder, se disponível'}],
+ ['Áudio e toque','sound',{tone51:['Som de envio','Desligado','Gota','Sino'],readAloud:'Ler respostas da Letícia em voz alta',sound:'Som nas figurinhas ao tocar',haptic:'Vibrar ao responder, se disponível'}],
  ['Desempenho','speed',{anim:['Animações','Equilibradas','Suaves','Desligadas'],eco:'Batata Suprema · economizar bateria',fps:'Mostrar FPS'}],
  ['Privacidade','shield',{presence:'Mostrar quando estou online',writing:'Mostrar quando estou digitando',read:'Enviar confirmação de leitura'}]
  ];
@@ -107,6 +108,7 @@ function buildSettings(){
    }
    d.append(group);box.append(d);
  }
+ backupPanel(box);
  box.append(btn('Restaurar preferências',async()=>{
  if(!await ask('Voltar às preferências padrão deste aparelho?'))return;
  prefs={...defaults,flags:{...defaults.flags}};flags=prefs.flags;save();buildSettings();if(room)onPref('all')
@@ -130,7 +132,7 @@ function example(){
  })[editing.style];
 }
 function aiForm(c){
- editing=structuredClone(c);
+ editing=structuredClone(c);$('memory51').value=c.memory||'';
  $('aiName').value=c.name;$('humor').value=c.humor;$('frequency').value=c.freq;$('instructions').value=c.instrucoes;
  const options=(target,field,arr)=>{
   const list=$(target);list.replaceChildren();
@@ -153,7 +155,7 @@ $('aiOpen').onclick=()=>{
 };
 $('restoreAI').onclick=()=>aiForm(aiDefaults);
 $('aiSave').onclick=async()=>{
- Object.assign(editing,{name:$('aiName').value.trim(),humor:+$('humor').value,freq:$('frequency').value,instrucoes:$('instructions').value.trim()});
+ Object.assign(editing,{memory:$('memory51').value.trim(),name:$('aiName').value.trim(),humor:+$('humor').value,freq:$('frequency').value,instrucoes:$('instructions').value.trim()});
  if(!/^[\p{L}\p{M}\d ._-]{1,30}$/u.test(editing.name))return toast('Use letras ou números no nome da IA.');
  $('aiSave').disabled=true;
  try{
