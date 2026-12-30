@@ -101,6 +101,10 @@ function buildSettings(){
     const update=()=>{if(range)line.firstChild.textContent=label+' · '+prefs[k]+(k==='glass'?'%':'')};
     input.oninput=()=>{prefs[k]=range?Number(input.value):input.value;update();save();refreshOrbits()};update();group.append(line)
    }
+   if(fields.entryMotion){
+    const hint=node('p','', 'Para ver as estrelas se chocarem mesmo com movimento reduzido, escolha Supernova e Sempre animar.');
+    hint.style.cssText='margin:12px 16px;font-size:13px;line-height:1.45;opacity:.8';group.append(hint)
+   }
    d.append(group);box.append(d);
  }
  box.append(btn('Restaurar preferências',async()=>{

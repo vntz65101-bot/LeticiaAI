@@ -178,10 +178,11 @@ function startOrbit(){
  function frame(now){
   if(!c.isConnected)return;
   const t=calm?.35:(now-s.begin)/1000,p=s.ready?Math.max(0,(now-s.ready)/1000):0;
-  if(p>(calm?.21:.97)){c.remove();if(sky===s){sky=null;visibleNow()}return}
+  if(p>(calm?(s.nova?.69:.21):.97)){c.remove();if(sky===s){sky=null;visibleNow()}return}
   g.setTransform(d,0,0,d,w*d/2,h*d/2);g.globalCompositeOperation='source-over';g.fillStyle='#080713';g.fillRect(-w/2,-h/2,w,h);
   c.style.opacity=Math.min(1,(.96-p)*1.8);
-  if(calm)c.style.opacity=Math.max(0,1-p*5);
+  if(calm&&!s.nova)c.style.opacity=Math.max(0,1-p*5);
+  if(calm&&s.nova)c.style.opacity=Math.min(1,Math.max(0,(.68-p)/.35));
   const a=t*3.1+(calm?0:p*4.2),k=calm?1:Math.max(0,1-(p/.32)**2),blast=calm?0:Math.max(0,(p-.29)/.68),R=Math.min(100,w*.235);
   g.globalCompositeOperation='lighter';
   glow(0,0,R*3,prefs.accent,.24);
@@ -209,6 +210,23 @@ function startOrbit(){
     }g.restore()
    }
    g.globalCompositeOperation='source-over';g.fillStyle='#03020c';g.beginPath();g.arc(0,0,35,0,tau);g.fill();g.globalCompositeOperation='lighter';glow(0,4,126,'#ffc685',.8,.039);g.restore()
+  }
+  if(calm&&s.nova&&p>0){
+   // Crossfade the binary into a fixed nebula without travel, zoom or flashes.
+   const u=Math.min(1,p/.32),mix=u*u*(3-2*u);
+   g.save();g.globalCompositeOperation='source-over';g.globalAlpha=mix;g.fillStyle='#080713';
+   g.fillRect(-w-h,-w-h,2*(w+h),2*(w+h));g.globalCompositeOperation='lighter';
+   glow(0,0,R*3.2,'#8850f7',mix*.64);
+   for(const [angle,v,z,q] of cloud){
+    const r=R*(.25+1.75*v)*(.91+.14*Math.sin(5*angle)),x=Math.cos(angle)*r,y=Math.sin(angle)*r*.77;
+    glow(x,y,1+q*q*26,z>.52?'#5596ff':'#ff874b',mix*(.2+.41*z))
+   }
+   for(let n=0;n<3;n++){
+    g.globalAlpha=mix*(.55-.17*n);g.lineWidth=1+n;g.strokeStyle=n?'#987bff':'#ffcca3';
+    g.beginPath();g.ellipse(0,0,R*(1.6+n*.07),R*(.38+n*.035),0,0,tau);g.stroke()
+   }
+   glow(0,0,R*1.3,'#ff973e',mix);glow(0,0,R*2.3,'#ffd99c',mix,.048);
+   glow(0,0,R*.63,'#ffebd7',mix);g.restore()
   }
   if(blast){
    const f=blast**.59;
