@@ -70,13 +70,13 @@ $('closeStudio').onclick=()=>$('studio').close();
 $('editor').innerHTML='<canvas id="preview" width="320" height="320"></canvas><div class="fileLine"><label>Foto, GIF ou vídeo<input id="stickerfile" type="file" accept="image/*,video/*" class="sr"></label><label>Som opcional<input id="soundFile" type="file" accept="audio/*" class="sr"></label></div>'+
  '<button id="removeSound" hidden>Remover som</button><input id="caption" maxlength="40" placeholder="Texto ou emoji">'+
  '<div class="fileLine"><select id="motion" aria-label="Animação"><option>Original</option><option>Pular</option><option>Pulsar</option><option>Balançar</option><option>Girar</option></select><select id="fx" aria-label="Filtro"><option>Sem filtro</option><option>Preto e branco</option><option>Vibrante</option><option>Fundo uniforme</option><option>Círculo</option></select></div>'+
- '<label>Zoom<input id="zoomSticker" type="range" min="50" max="240" value="100"></label><label>Giro<input id="turn" type="range" min="-180" max="180" value="0"></label>'+
+ '<label>Zoom<input id="zoomSticker" type="range" min="50" max="400" value="100"></label><label>Giro<input id="turn" type="range" min="-180" max="180" value="0"></label>'+
  '<label id="startLine" hidden>Início <output id="startTime"></output><input type="range" id="clipStart" min="0" step=".1" value="0"></label>'+
  '<label>Duração <output id="durationLabel"></output><input id="duration" type="range" min=".5" max="10" value="2" step=".1"></label>'+
  '<label><input type="checkbox" id="crop"> Preencher quadrado</label><input id="packName" maxlength="20" placeholder="Nome do pacote (opcional)">'+
  '<p id="stickerStatus" role="status">Arraste na prévia para reposicionar.</p><button id="testClip">Testar prévia</button><button id="saveSticker">Salvar figurinha</button>';
 let source=null,sourceUrl='',movingClip=false,video=false,audioFile=null,effect=null,shift=[0,0],offset=null,frameJob,work=0,building=false,original=null,mime='';
-const preview=$('preview'),duration=()=>Math.min(+$('duration').value,video?Math.max(.1,source.duration-+$('clipStart').value):10);
+const preview=$('preview'),duration=()=>Math.min(+$('duration').value,video&&source?Math.max(.1,source.duration-+$('clipStart').value):10);
 function resetEditor(){
  work++;quiet();resetLayers();cancelAnimationFrame(frameJob);if(video)source?.pause();
  if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl='';source=null;video=movingClip=building=false;audioFile=effect=original=null;shift=[0,0];
@@ -89,10 +89,10 @@ function resetEditor(){
 function toggleEditor(show){
  resetEditor();tools50.hidden=show;$('editor').hidden=!show;$('shelf').hidden=$('collection').hidden=show;
  $('newSticker').textContent=show?'Voltar às figurinhas':'Criar figurinha';
- if(show)previewLoop();else showCollection()
+ studio.classList.toggle('editing',show);if(show){studio.scrollTop=0;switchPanel(0);previewLoop()}else showCollection()
 }
 $('newSticker').onclick=()=>toggleEditor($('editor').hidden);
-$('studio').onclose=resetEditor;
+$('studio').onclose=()=>{studio.classList.remove('editing');resetEditor()};
 async function editExisting(data){
  if(!$('studio').open)$('studio').showModal();toggleEditor(true);
  effect=data.effect||null;$('removeSound').hidden=!effect;if(data.project)await restoreProject(data.project);else await openSource(data.body)
@@ -127,11 +127,11 @@ async function openSource(src){
   }
  }
  if(seq!==work){im.pause?.();return}
- source=im;$('useTrack').hidden=!video;$('startLine').hidden=!video;
+ source=im;$('crop').checked=video;$('useTrack').hidden=!video;$('startLine').hidden=!video;
  $('stickerStatus').textContent=video?'Ajuste o início e a duração do trecho.':movingClip?'Sem alterações, a animação original é preservada.':'Arraste na prévia para reposicionar.'
 }
 $('stickerfile').onchange=async e=>{
- const file=e.target.files[0];if(!file)return;$('removeSound').click();
+ const file=e.target.files[0];if(!file)return;e.target.value='';$('removeSound').click();
  try{await openSource(file)}catch(err){video=false;toast(err.message)}
 };
 $('soundFile').onchange=e=>{audioFile=e.target.files[0];if(audioFile){$('useTrack').checked=false;effect=null;$('removeSound').hidden=false}};
@@ -164,7 +164,7 @@ function draw(c,t,src=source){
 }
 let motionStart=0,previewStart=0;
 function previewLoop(time=0){
- if(!building&&(!video||source?.readyState>=2)&&time-previewStart>65){
+ if(!building&&(!video||source?.readyState>=2)&&time-previewStart>38){
   previewStart=time;
   const seconds=duration();
   $('durationLabel').textContent=seconds.toFixed(1)+'s';$('startTime').textContent=(+$('clipStart').value).toFixed(1)+'s';
@@ -177,11 +177,11 @@ function previewLoop(time=0){
 }
 async function soundFor(ms){
  if(!audioFile)return effect?{sound:effect.sound,ms:Math.min(ms,effect.ms)}:null;
- if(audioFile.size>12000000)throw Error('Use um arquivo de som de até 12 MB.');
+ const file=audioFile,offset=file===original?+$('clipStart').value:0;
  const ctx=new AudioContext();
  try{
-  const track=await ctx.decodeAudioData(await audioFile.arrayBuffer()),samples=track.getChannelData(0);
-  const skip=audioFile===original?+$('clipStart').value:0,rate=8000,count=Math.floor(rate*Math.min(ms/1000,track.duration-skip));if(count<1)throw Error('Sem som no trecho.');
+  ctx.resume().catch(()=>{});const [track,skip]=await prepareTrack(ctx,file,offset,ms/1000),samples=track.getChannelData(0);
+  const rate=8000,count=Math.floor(rate*Math.min(ms/1000,track.duration-skip));if(count<1)throw Error('Sem som no trecho.');
   const bytes=new ArrayBuffer(44+count*2),v=new DataView(bytes);
   const word=(i,s)=>[...s].forEach((x,j)=>v.setUint8(i+j,x.charCodeAt()));
   word(0,'RIFF');v.setUint32(4,36+2*count,true);word(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
@@ -192,10 +192,11 @@ async function soundFor(ms){
 }
 $('testClip').onclick=async()=>{
  try{
-  const sound=await soundFor(Math.round(duration()*1000));
-  if(video){source.currentTime=+$('clipStart').value;source.play().catch(()=>{})}
+  const seq=work;quiet();$('testClip').disabled=$('saveSticker').disabled=true;const sound=await soundFor(Math.round(duration()*1000));if(seq!==work)return;
+  $('stickerStatus').textContent=sound?'Prévia com áudio':'Prévia sem áudio';
+  if(video){source.currentTime=+$('clipStart').value;await source.play().catch(()=>{})}
   motionStart=performance.now();if(sound)playEffect(sound);else toast('Prévia sem som')
- }catch(e){toast('Não consegui abrir esse som.')}
+ }catch(e){toast(e.message||'Não consegui abrir esse som.')}finally{$('testClip').disabled=$('saveSticker').disabled=false}
 };
 function animateTime(body){
  const data=atob(body.split(',')[1]);let total=0;
@@ -209,20 +210,23 @@ function animateTime(body){
  return total
 }
 async function exportSticker(seq){
+ if(video&&!source)throw Error("Aguarde o vídeo carregar.");
  if(!source&&!letters.some(l=>l.text.trim()))throw Error('Escolha uma imagem ou escreva um texto.');
+ const prepared=await trySound(Math.round(duration()*1000),seq);if(seq!==work)throw Error('Cancelada');
  const still=$('motion').value==='Original'&&!letters.some(x=>x.text&&x.fx!=='Parado');
  const unedited=still&&!letters.some(l=>l.text)&&!$('crop').checked&&+$('turn').value===0&&+$('zoomSticker').value===100&&$('fx').selectedIndex===0&&!shift.some(Boolean);
  if(movingClip&&unedited){
   const body=typeof original==='string'?original:await readBlob(original);
   if(body.length<=900000&&animateTime(body)<=10000){
    const ms=Math.max(100,Math.min(10000,animateTime(body)||Math.round(duration()*1000)));
-   return {body,effect:await trySound(ms)}
+   return {body,effect:prepared?{...prepared,ms:Math.min(prepared.ms,ms)}:null}
   }
  }
  const seconds=duration(),animated=video||!still||movingClip;
  const c=node('canvas'),native=StickerCodec.native(c);
- const count=animated?Math.max(4,Math.round(seconds*(native?10:7))):1;
- const delay=Math.min(Math.round(seconds*1000/count),Math.floor(10000/count)),sizes=native?(animated?[320,240,160,112]:[512,384]):[Math.min(512,Math.floor(Math.sqrt(317000/count)/2)*2)];
+ const count=animated?Math.max(2,Math.round(seconds*15)):1;
+ const delay=seconds*1000/count,sizes=animated?(seconds>6?[256,208,176,144,120]:[320,272,224,176,144,120]):[512,384];
+ const timing=Array.from({length:count},(_,i)=>Math.round((i+1)*delay)-Math.round(i*delay));
  let decoder,framesByTime=[];
  if(movingClip){
   if(!window.ImageDecoder)throw Error('Para manter a animação neste navegador, salve o GIF ou WebP sem editar ou use um vídeo.');
@@ -249,24 +253,25 @@ async function exportSticker(seq){
      const t=i*delay%framesByTime.at(-1),idx=framesByTime.findIndex(end=>end>t);
      const {image}=await decoder.decode({frameIndex:Math.max(idx,0)});draw(c,i/count,image);image.close()
     }else draw(c,i/count);
-    const frame=StickerCodec.encode(c,native);length+=frame.length+24;if(length>672000)break;
+    const quality=size>=300?72:size>=224?60:size>=170?48:36;
+    const frame=native?StickerCodec.encode(c,true,quality/100):await portableFrame(c,quality);length+=frame.length+24;if(length>672000)break;
     frames.push(frame);if(i%3===0)await new Promise(r=>setTimeout(r,10))
    }
    if(frames.length!==count)continue;
-   const body=await StickerCodec.data(frames,size,delay);
+   const body=await StickerCodec.data(frames,size,timing);
    if(body.length>900000)continue;
    const check=new Image();check.src=body;await check.decode();
-   return {body,effect:await trySound(animated?Math.min(10000,count*delay):Math.round(seconds*1000))}
+   return {body,effect:prepared}
   }
   throw Error('O trecho ficou pesado. Reduza a duração.')
- }finally{decoder?.close();if(video&&source)source.play().catch(()=>{})}
+ }finally{decoder?.close();if(video&&source&&work===seq)source.play().catch(()=>{})}
 }
 $('saveSticker').onclick=async()=>{
- if(building)return;const seq=work;building=true;
+ if(building)return;const seq=work;building=true;quiet();$('newSticker').disabled=true;
  for(const e of $('editor').querySelectorAll('input,button,select'))e.disabled=true;
  try{
   const data=await exportSticker(seq);
   if(work!==seq)return;data.project=saveProject();if(await storeSticker(data,$('packName').value.trim()||'Criadas'))toggleEditor(false)
  }catch(e){if(work===seq)$('stickerStatus').textContent=e.message}
- finally{building=false;for(const e of $('editor').querySelectorAll('input,button,select'))e.disabled=false}
+ finally{localEncoder?.terminate();localEncoder=null;$('newSticker').disabled=false;building=false;for(const e of $('editor').querySelectorAll('input,button,select'))e.disabled=false}
 };

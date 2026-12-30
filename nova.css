@@ -102,3 +102,38 @@ body.joined main>header #aiOpen{color:var(--pop);background:var(--tint);border-r
 .noMotion48 *{animation:none!important;transition:none!important}
 @media(max-width:360px){body.joined main>header{gap:2px;padding-inline:5px}#studio #collection{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
+
+#studio.editing[open]{width:min(100%,500px);height:min(var(--visible-height,100dvh),920px);max-height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));border-radius:22px}
+#studio.editing>h3{display:none}
+#studio.editing #newSticker{align-self:start;width:auto;padding:6px 14px;min-height:36px;font-size:14px}
+#studio.editing #closeStudio{top:max(12px,env(safe-area-inset-top));right:16px}
+#studio.editing #editor{flex:1;min-height:0;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:9px}
+#studio.editing #preview{position:static;width:min(60vw,31dvh,248px);height:auto;max-width:100%;border:1px solid var(--line);border-radius:18px}
+#editor .panes{overflow:auto;overscroll-behavior:contain;min-height:0;padding:2px 3px 10px;scroll-padding:12px}
+#editor .panes section{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#editor .editTabs,#editor .editActions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#editor .editTabs{background:var(--s2);padding:4px;border-radius:15px}
+#editor .editTabs button{background:transparent;font-size:13px;min-height:34px;padding:0;border-radius:12px;color:var(--mu)}
+#editor .editTabs button[aria-pressed=true]{background:var(--ac);color:var(--on);font-weight:650}
+#editor .editActions{grid-template-columns:1fr 1.35fr;gap:9px}
+#editor .editActions button{font-size:14px;padding:7px 3px;min-height:44px}
+#editor .panes label{min-height:35px}
+#editor .panes input{min-width:0}
+#editor .panes input[type=range]{flex:1;accent-color:var(--ac)}
+#editor .panes label:has(#useTrack[hidden]){display:none}
+#editor .panes section:nth-child(3)>label{background:var(--s2);padding:12px;border-radius:14px;justify-content:center}
+#editor #stickerStatus,#editor .panes p{color:var(--mu);text-align:center;font-size:13px;line-height:1.35}
+#editor .fileLine>*{min-width:0;flex:1}
+#studio.editing #editor .toolstrip input[type=color]{max-width:42px}
+.kb #studio.editing #preview{width:min(22vw,17dvh)}
+.kb #studio.editing #stickerStatus{display:none}
+.kb #studio.editing .editActions{grid-row:5}
+@media(max-height:490px){#studio.editing #preview{width:17dvh}#studio.editing #editor{gap:3px}}
+
+#studio.editing #closeStudio{position:absolute;left:auto;margin:0;z-index:2}
+#studio.editing #newSticker{margin:0;max-width:calc(100% - 50px)}
+#studio.editing .panes section{min-width:0}
+#studio.editing .editTabs button{transition:none}
+#studio.editing #editor label:has(#useTrack){justify-content:center}
+#studio.editing #editor .panes .toolstrip input[type=checkbox]{width:auto}
+#studio.editing #editor input[type=text],#studio.editing #editor input:not([type]){font-size:16px}

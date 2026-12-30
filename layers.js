@@ -45,8 +45,8 @@ let lastTap=0;
 preview.onpointerdown=e=>{
  if(building)return;
  const [x,y]=pos50(e);preview.setPointerCapture(e.pointerId);points.set(e.pointerId,[x,y]);
- if(points.size===2){const l=letters[which];active50={pair:pair50(),size:l.size,angle:l.angle};return}
- remember();const i=letters.findLastIndex(l=>l.text&&Math.abs(l.x-x)<Math.min(.48,l.size*l.text.length*.0036+.06)&&Math.abs(l.y-y)<l.size*.006+.035);
+ if(points.size===2){const l=letters[which];active50={zoom:+$('zoomSticker').value,pair:pair50(),size:l.size,angle:l.angle};return}
+ remember();const i=sectionIndex!==1?-1:letters.findLastIndex(l=>l.text&&Math.abs(l.x-x)<Math.min(.48,l.size*l.text.length*.0036+.06)&&Math.abs(l.y-y)<l.size*.006+.035);
  if(i>=0){setLayer(i);if(Date.now()-lastTap<320){cap.focus();cap.select()}lastTap=Date.now()}
  const l=letters[which];active50={x,y,i,bx:i<0?shift[0]:l.x,by:i<0?shift[1]:l.y}
 };
@@ -55,7 +55,7 @@ preview.onpointermove=e=>{
  const a=active50;if(!a||!points.has(e.pointerId)||building)return;
  const [x,y]=pos50(e);points.set(e.pointerId,[x,y]);const l=letters[which];
  if(a.pair&&points.size===2){
-  const [d,r]=pair50();l.size=clamp50(a.size*d/Math.max(.001,a.pair[0]),6,50);l.angle=clamp50(a.angle+(r-a.pair[1])*180/Math.PI,-180,180);
+  const [d,r]=pair50();if(sectionIndex!==1){$('zoomSticker').value=clamp50(a.zoom*d/Math.max(.001,a.pair[0]),50,400);return}l.size=clamp50(a.size*d/Math.max(.001,a.pair[0]),6,50);l.angle=clamp50(a.angle+(r-a.pair[1])*180/Math.PI,-180,180);
   $('letterSize').value=l.size;$('letterAngle').value=l.angle
  }else if(!a.pair){if(a.i<0)shift=[a.bx+x-a.x,a.by+y-a.y];else{l.x=clamp50(a.bx+x-a.x,.03,.97);l.y=clamp50(a.by+y-a.y,.03,.97)}}
 };
@@ -70,10 +70,11 @@ async function restoreProject(p){
  for(const [k,v] of Object.entries(p.opts))$(k).value=v;
  $('crop').checked=p.crop
 }
-async function trySound(ms){
- try{return await soundFor(ms)}catch{
-  if(await ask('Sem faixa compatível ou áudio grande demais. Salvar sem som?'))return null;
-  throw Error('Mantenha a edição e escolha outro som de até 12 MB.')
+async function trySound(ms,seq){
+ try{return await soundFor(ms)}catch(e){
+  if(work!==seq)throw e;
+  if(await ask((e.message||'Não consegui abrir a faixa.')+' Salvar sem som?'))return null;
+  throw Error('Escolha outra faixa ou remova o som.')
  }
 }
 

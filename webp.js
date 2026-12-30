@@ -29,9 +29,12 @@ const StickerCodec=(()=>{
   return chunk('VP8L',stream.slice(0,Math.ceil(bit/8)))
  }
  function native(canvas){return canvas.toDataURL('image/webp',.7).startsWith('data:image/webp;')}
- function encode(c,useNative){
+ function encode(c,useNative,q=.68){
   if(!useNative)return literals(c);
-  const raw=Uint8Array.from(atob(c.toDataURL('image/webp',.68).split(',')[1]),ch=>ch.charCodeAt());
+  const raw=Uint8Array.from(atob(c.toDataURL('image/webp',q).split(',')[1]),ch=>ch.charCodeAt());
+  return parts(raw,c)
+ }
+ function parts(raw,c){
   const parts=[];const dv=new DataView(raw.buffer);
   for(let i=12;i+8<=raw.length;){
    const tag=String.fromCharCode(...raw.slice(i,i+4)),len=dv.getUint32(i+4,true),end=i+8+len+(len%2);
@@ -46,8 +49,8 @@ const StickerCodec=(()=>{
     const ext=String.fromCharCode(...frames[0].slice(0,4))==='ALPH'?chunk('VP8X',concat(bytes(16,0,0,0),wh,wh)):bytes();
     return riff(concat(ext,frames[0]))
   }
-  return riff(concat(chunk('VP8X',concat(bytes(18,0,0,0),wh,wh)),chunk('ANIM',new Uint8Array(6)),...frames.map(f=>chunk('ANMF',concat(new Uint8Array(6),wh,wh,little(ms,3),bytes(2),f)))))
+  return riff(concat(chunk('VP8X',concat(bytes(18,0,0,0),wh,wh)),chunk('ANIM',new Uint8Array(6)),...frames.map((f,i)=>chunk('ANMF',concat(new Uint8Array(6),wh,wh,little(Array.isArray(ms)?ms[i]:ms,3),bytes(2),f)))))
  }
  const data=(frames,size,ms)=>readBlob(new Blob([wrap(frames,size,ms)],{type:'image/webp'}));
- return {native,encode,data}
+ return {native,encode,data,parts}
 })();
