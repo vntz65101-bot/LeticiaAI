@@ -59,7 +59,7 @@ controls.addEventListener('touchend',e=>{
 },{passive:false});
 function fitPlayer(){
  const vv=window.visualViewport,h=vv?.height||innerHeight,W=main.clientWidth;
- main.style.top=(vv?.offsetTop||0)+'px';main.style.setProperty('--visible-height',h+'px');
+
  const w=Math.min(W-16,panel.classList.contains('playing')?(h<480?232:Math.max(232,pwidth)):380);
  panel.style.setProperty('--player-w',w+'px');
  vf.style.setProperty('--vh50',Math.max(200,Math.min(h-(extra51.hidden?255:301),(w-14)*(vertical?16/9:9/16)))+'px');

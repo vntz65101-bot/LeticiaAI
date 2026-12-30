@@ -198,12 +198,38 @@ new ResizeObserver(keepEnd).observe(chat);
 chat.addEventListener('load',keepEnd,true);
 input.addEventListener('pointerdown',()=>atEnd=near());
 input.addEventListener('focus',()=>[0,90,320,560].forEach(t=>setTimeout(keepEnd,t)));
+const chatFrame=document.querySelector('main');
+let viewportTick=0;
 function viewport(){
- const vv=visualViewport,typing=/INPUT|TEXTAREA/.test(document.activeElement?.tagName);
+ const vv=window.visualViewport;
+ if(!vv||vv.height<1||vv.scale>1.01)return;
+ const typing=/INPUT|TEXTAREA/.test(document.activeElement?.tagName);
  root.classList.toggle('kb',typing&&innerHeight-vv.height>90);
- root.style.setProperty('--visible-height',vv.height+'px');requestAnimationFrame(keepEnd);
+ root.style.setProperty('--visible-height',vv.height+'px');
+ chatFrame.style.top=Math.max(0,vv.offsetTop)+'px';
+ if(input===document.activeElement||room&&!document.querySelector('dialog[open]')){
+  if(window.scrollY)window.scrollTo(0,0);
+  if(chatFrame.scrollTop)chatFrame.scrollTop=0;
+ }
+ requestAnimationFrame(keepEnd)
 }
-if(window.visualViewport){visualViewport.addEventListener('resize',viewport);viewport()}
+function queueViewport51(){
+ if(!viewportTick)viewportTick=requestAnimationFrame(()=>{viewportTick=0;viewport()})
+}
+function settleViewport51(){
+ queueViewport51();
+ for(const ms of [120,360,650])setTimeout(queueViewport51,ms)
+}
+if(window.visualViewport){
+ for(const target of [window,window.visualViewport]){
+  target.addEventListener('resize',queueViewport51);
+  target.addEventListener('scroll',queueViewport51,{passive:true})
+ }
+ for(const type of ['focusin','focusout','visibilitychange'])document.addEventListener(type,settleViewport51);
+ window.addEventListener('pageshow',settleViewport51);
+ chatFrame.addEventListener('scroll',queueViewport51,{passive:true});
+ viewport()
+}
 async function older(){
  if(!canPage||paging||!room)return;const current=epoch;paging=true;
  try{
