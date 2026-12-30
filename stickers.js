@@ -1,16 +1,72 @@
 'use strict';
-let playingSound=null,stopSound;
-function quiet(){clearTimeout(stopSound);if(playingSound){playingSound.pause();playingSound=null}}
+let playingSound=null,soundFrame=0;
+const readySounds=new Map();
+function prepareSound(effect){
+ let a=readySounds.get(effect);
+ if(a)return a;
+ a=new Audio();a.preload='auto';a.loop=false;a.src=effect.sound;
+ readySounds.set(effect,a);
+ if(readySounds.size>5)readySounds.delete(readySounds.keys().next().value);
+ return a
+}
+const visibleSounds=new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+  if(isIntersecting&&target.soundEffect){prepareSound(target.soundEffect);visibleSounds.unobserve(target)}
+ }
+});
+function quiet(){
+ cancelAnimationFrame(soundFrame);
+ const a=playingSound;playingSound=null;
+ if(a){a.onplaying=a.onended=a.onerror=null;a.pause()}
+}
 function playEffect(effect){
  quiet();if(!effect?.sound)return;
- const a=playingSound=new Audio(effect.sound);a.loop=false;a.onplaying=()=>{if(playingSound===a)stopSound=setTimeout(quiet,Math.min(10000,effect.ms))};
- a.play().catch(()=>toast('Não consegui tocar este som.'));
+ const a=playingSound=prepareSound(effect);
+ const limit=Math.min(10,(Number(effect.ms)||10000)/1000);
+ if(a.currentTime||a.ended)a.currentTime=0;
+ const current=()=>playingSound===a&&a.onended===finish;
+ function finish(){if(current())quiet()}
+ function fail(){if(current()){finish();readySounds.delete(effect);toast('Não consegui tocar este som.')}}
+ function tick(){
+  if(!current())return;
+  if(a.currentTime>=limit)return finish();
+  soundFrame=requestAnimationFrame(tick)
+ }
+ a.onended=finish;a.onerror=fail;
+ a.onplaying=()=>{
+  if(!current())return;
+  cancelAnimationFrame(soundFrame);
+  // Play complete tracks to their natural end. Only trim longer tracks.
+  if(!Number.isFinite(a.duration)||a.duration>limit+.001)tick()
+ };
+ a.play().catch(fail)
 }
 function showSticker(slot,data){
- const im=new Image();im.className='sticker';im.alt='Figurinha';im.draggable=false;
- let freeze=!flags.autoplay||flags.eco;
- const replay=()=>{im.src=data.body;if(flags.sound)playEffect(data.effect)};
- im.onclick=()=>{freeze=false;replay()};
+ let freeze=!flags.autoplay||flags.eco,serial=0,blob;
+ const picture=()=>{
+  const image=new Image();image.className='sticker';image.alt='Figurinha';image.draggable=false;
+  image.onclick=replay;return image
+ };
+ let im=picture();
+ function replay(){
+  freeze=false;
+  if(flags.sound&&data.effect?.sound)playEffect(data.effect);
+  // Keep the previous frame visible while the new animation decodes.
+  const id=++serial,next=picture();
+  if(!blob){
+   const comma=data.body.indexOf(','),raw=atob(data.body.slice(comma+1)),bytes=new Uint8Array(raw.length);
+   for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
+   blob=new Blob([bytes],{type:data.body.slice(5,data.body.indexOf(';'))})
+  }
+  const url=URL.createObjectURL(blob);
+  next.onload=()=>{
+   URL.revokeObjectURL(url);
+   if(id!==serial||im.parentNode!==slot)return;
+   im.replaceWith(next);im=next
+  };
+  next.onerror=()=>URL.revokeObjectURL(url);
+  next.src=url
+ }
  im.onload=()=>{
   if(!freeze)return;
   freeze=false;const c=node('canvas');c.width=c.height=144;
@@ -19,8 +75,8 @@ function showSticker(slot,data){
  im.src=data.body;slot.append(im);
  const save=withIcon(btn('',()=>storeSticker(data),'save'),'save');save.setAttribute('aria-label','Salvar figurinha');slot.append(save);
  if(data.effect?.sound){
-  const b=btn('',()=>{flags.sound=!flags.sound;safeSet(prefKey,prefs);if(flags.sound)replay();else quiet();updateSoundButtons()},'speaker');
-  slot.append(b);updateSoundButtons(b)
+  const b=btn('',()=>{flags.sound=!flags.sound;if(flags.sound)replay();else quiet();updateSoundButtons();safeSet(prefKey,prefs)},'speaker');
+  b.soundEffect=data.effect;slot.append(b);updateSoundButtons(b);visibleSounds.observe(b)
  }
 }
 function updateSoundButtons(b){
@@ -75,10 +131,11 @@ $('editor').innerHTML='<canvas id="preview" width="320" height="320"></canvas><d
  '<label>Duração <output id="durationLabel"></output><input id="duration" type="range" min=".5" max="10" value="2" step=".1"></label>'+
  '<label><input type="checkbox" id="crop"> Preencher quadrado</label><input id="packName" maxlength="20" placeholder="Nome do pacote (opcional)">'+
  '<p id="stickerStatus" role="status">Arraste na prévia para reposicionar.</p><button id="testClip">Testar prévia</button><button id="saveSticker">Salvar figurinha</button>';
+let durationChosen=false,lastSound=null;
 let source=null,sourceUrl='',movingClip=false,video=false,audioFile=null,effect=null,shift=[0,0],offset=null,frameJob,work=0,building=false,original=null,mime='';
 const preview=$('preview'),duration=()=>Math.min(+$('duration').value,video&&source?Math.max(.1,source.duration-+$('clipStart').value):10);
 function resetEditor(){
- work++;quiet();resetLayers();cancelAnimationFrame(frameJob);if(video)source?.pause();
+ work++;lastSound=null;durationChosen=false;quiet();resetLayers();cancelAnimationFrame(frameJob);if(video)source?.pause();
  if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl='';source=null;video=movingClip=building=false;audioFile=effect=original=null;shift=[0,0];
  for(const id of ['stickerfile','soundFile','caption','packName'])$(id).value='';
  $('turn').value=$('clipStart').value=0;$('zoomSticker').value=100;$('duration').value=2;
@@ -95,7 +152,7 @@ $('newSticker').onclick=()=>toggleEditor($('editor').hidden);
 $('studio').onclose=()=>{studio.classList.remove('editing');resetEditor()};
 async function editExisting(data){
  if(!$('studio').open)$('studio').showModal();toggleEditor(true);
- effect=data.effect||null;$('removeSound').hidden=!effect;if(data.project)await restoreProject(data.project);else await openSource(data.body)
+ effect=data.effect||null;$('removeSound').hidden=!effect;if(data.project){await restoreProject(data.project);durationChosen=true;}else {await openSource(data.body);if(effect)$("duration").value=effect.ms/1000}
 }
 function waitFor(el,type){
  return new Promise((resolve,reject)=>{
@@ -108,7 +165,7 @@ function waitFor(el,type){
 }
 async function openSource(src){
  const seq=++work;if(video)source?.pause();if(sourceUrl)URL.revokeObjectURL(sourceUrl);
- source=null;shift=[0,0];original=src;
+ source=null;durationChosen=false;shift=[0,0];original=src;
  const isFile=typeof src!=='string';mime=isFile?src.type:src.slice(5,src.indexOf(';'));
  const u=isFile?(sourceUrl=URL.createObjectURL(src)):src;
  video=mime.startsWith('video/');movingClip=false;
@@ -116,7 +173,7 @@ async function openSource(src){
  if(video){
   im.muted=true;im.playsInline=true;im.preload='auto';im.src=u;await waitFor(im,'loadedmetadata');
   if(!Number.isFinite(im.duration)||im.duration<.1)throw Error('Não consegui ler a duração.');
-  $('clipStart').max=Math.max(0,im.duration-.5);$('clipStart').value=0;$('duration').value=Math.min(3,im.duration);
+  $('clipStart').max=Math.max(0,im.duration-.5);$('clipStart').value=0;$('duration').value=Math.min(10,Math.ceil(im.duration*10)/10);
   im.play().catch(()=>{});
  }else{
   im.src=u;await im.decode();
@@ -127,6 +184,7 @@ async function openSource(src){
   }
  }
  if(seq!==work){im.pause?.();return}
+ if(movingClip&&(!isFile||src.size<=12000000)){const ms=animateTime(isFile?await readBlob(src):src);if(seq!==work)return;if(ms>0)$('duration').value=Math.min(10,Math.ceil(ms/100)/10)}
  source=im;$('crop').checked=video;$('useTrack').hidden=!video;$('startLine').hidden=!video;
  $('stickerStatus').textContent=video?'Ajuste o início e a duração do trecho.':movingClip?'Sem alterações, a animação original é preservada.':'Arraste na prévia para reposicionar.'
 }
@@ -134,7 +192,18 @@ $('stickerfile').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;e.target.value='';$('removeSound').click();
  try{await openSource(file)}catch(err){video=false;toast(err.message)}
 };
-$('soundFile').onchange=e=>{audioFile=e.target.files[0];if(audioFile){$('useTrack').checked=false;effect=null;$('removeSound').hidden=false}};
+$('soundFile').onchange=e=>{audioFile=e.target.files[0];if(audioFile){
+ quiet();
+ if(!durationChosen&&!video&&!movingClip){
+  const file=audioFile,probe=new Audio(),url=URL.createObjectURL(file);
+  $('duration').value=10;
+  probe.preload='metadata';
+  probe.onloadedmetadata=probe.onerror=()=>{
+   if(file===audioFile&&!durationChosen&&Number.isFinite(probe.duration)&&probe.duration>0)$('duration').value=Math.min(10,Math.ceil(probe.duration*10)/10);
+   URL.revokeObjectURL(url)
+  };probe.src=url
+ }
+ $('useTrack').checked=false;effect=null;$('removeSound').hidden=false}};
 $('removeSound').onclick=()=>{audioFile=effect=null;$('useTrack').checked=false;$('soundFile').value='';$('removeSound').hidden=true;quiet()};
 function draw(c,t,src=source){
  const size=c.width,g=c.getContext('2d',{willReadFrequently:true});
@@ -219,11 +288,14 @@ function stickerPCM(track,skip,ms){
 async function soundFor(ms){
  if(!audioFile)return effect?{sound:effect.sound,ms:Math.min(ms,effect.ms)}:null;
  const file=audioFile,offset=file===original?+$('clipStart').value:0;
+ if(lastSound?.file===file&&lastSound.ms===ms&&lastSound.offset===offset)return lastSound.result;
  const ctx=new AudioContext();
  try{
   ctx.resume().catch(()=>{});const [track,skip]=await prepareTrack(ctx,file,offset,ms/1000);
   const bytes=stickerPCM(track,skip,ms);
-  return {sound:await readBlob(new Blob([bytes],{type:'audio/wav'})),ms}
+  const result={sound:await readBlob(new Blob([bytes],{type:'audio/wav'})),ms};
+  if(audioFile===file)lastSound={file,offset,ms,result};
+  return result
  }finally{ctx.close()}
 }
 $('testClip').onclick=async()=>{

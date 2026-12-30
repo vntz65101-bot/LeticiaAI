@@ -6,7 +6,7 @@ sourceBar.append(pickFile,resetView);
 const sections=[
  ['Recorte',sourceBar,$('crop').parentElement,$('zoomSticker').parentElement,$('turn').parentElement,$('startLine'),$('duration').parentElement],
  ['Texto',cap,lettering],
- ['Áudio',trackToggle,addAudio,$('removeSound'),node('p','','O som é opcional. A faixa do vídeo acompanha o início e a duração do recorte.')],
+ ['Áudio',trackToggle,addAudio,$('removeSound'),node('p','','O som acompanha o recorte, até 10 segundos. Ajuste a duração em Recorte.')],
  ['Efeitos',$('motion').parentElement,$('packName'),node('p','','A duração da animação fica em Recorte.')]
 ];
 let sectionIndex=0;
@@ -23,7 +23,7 @@ buttons50.append($('testClip'),$('saveSticker'));
 editBox.replaceChildren(preview,tabs,panes,$('stickerStatus'),buttons50);
 $('newSticker').addEventListener('click',()=>{studio.scrollTop=0});
 $('clipStart').oninput=()=>{if(video&&source)source.currentTime=+$('clipStart').value;quiet()};
-$('duration').oninput=quiet;
+$('duration').oninput=()=>{durationChosen=true;quiet()};
 function portableFrame(c,quality){
  const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
  return new Promise((ok,fail)=>{
@@ -68,7 +68,7 @@ async function extractTrack(ctx,file,skip,seconds){
  }finally{clearTimeout(timer);tag.pause();proc.onaudioprocess=null;input.disconnect();proc.disconnect();tag.removeAttribute('src');tag.load();URL.revokeObjectURL(url)}
 }
 async function prepareTrack(ctx,file,skip,seconds){
- if(file.size<=12000000){
+ if(file.size<=12000000||(file===original&&video&&source?.duration<=30&&file.size<=48000000)){
   try{return [await ctx.decodeAudioData(await file.arrayBuffer()),skip]}catch{}
  }
  $('stickerStatus').textContent='Lendo o trecho de áudio…';

@@ -61,7 +61,7 @@ function enterChat(){
 function leaveChat(){
  cancelDrag?.();endOrbit(true);saveDraft();epoch++;clearTimeout(timer);clearTimeout(ackTimer);maxRead=0;input.value='';$('mentions')?.remove();
  $('pinBar').hidden=$('jump').hidden=$('activeAI').hidden=true;
- document.querySelector('#shorts48 [data-a="close"]')?.click();quiet();if(recorder?.state==='paused')stopRecord(true);
+ document.querySelector('#shorts48 [data-a="close"]')?.click();quiet();visibleSounds.disconnect();readySounds.clear();if(recorder?.state==='paused')stopRecord(true);
  chat.querySelectorAll('audio,video').forEach(a=>a.pause());bubbles.clear();messages.clear();loaded.clear();lastTyping50=0;bottomUnread=0;mediaObserver.disconnect();visibility.disconnect();
  clearReply();for(const d of document.querySelectorAll('dialog[open]'))d.close();
 }
