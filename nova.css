@@ -1,0 +1,96 @@
+/* Letícia • 5.0 */
+body.joined main>header{padding:9px 10px 10px;gap:6px;background:linear-gradient(112deg,var(--s1),color-mix(in srgb,var(--ac) 9%,var(--s1)));border-bottom:1px solid var(--line)}
+body.joined main>header .avatar{border-radius:50%;width:38px;height:38px;box-shadow:0 0 0 2px var(--line)}
+body.joined header .heading{min-width:0;flex:1;margin-left:4px}
+body.joined header .heading b{font-size:16px;letter-spacing:-.35px;line-height:1.4}
+body.joined header #status{font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body.joined header #status:before{content:'';display:inline-block;width:6px;height:6px;background:var(--ok);border-radius:50%;margin-right:5px}
+body.joined header #status.off:before{background:var(--mu)}
+body.joined main>header button{min-width:32px;width:34px;height:38px;min-height:34px;background:transparent;padding:5px;color:var(--tx);flex:none}
+body.joined main>header #aiOpen{color:var(--pop);background:var(--tint);border-radius:50%;height:34px}
+#moreOpen svg{transform:rotate(90deg)}
+.roomWrap{display:flex;align-items:center;gap:5px}
+.roomWrap .roomrow{flex:1;overflow:hidden;-webkit-touch-callout:none;user-select:none}
+.roomWrap .roomrow span{min-width:0}
+.roomWrap .erase,.erase{color:var(--bad);background:transparent;padding:9px;min-width:38px}
+.roomWrap .erase svg{width:19px;height:19px}
+#chat article,#collection button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#chat article img,#collection img{-webkit-user-drag:none}
+#chat article.drag{transform:translate3d(var(--pull),0,0)!important}
+#chat article.drag .miniAvatar{opacity:0}
+#chat article.new{animation-fill-mode:backwards}
+#chat article:has(.media.image),#chat article:has(.media.video){min-width:0;padding:4px;border-radius:17px;max-width:min(76%,355px)}
+#chat article:has(.media.image) :is(.messageBody,small,.actions),#chat article:has(.media.video) :is(.messageBody,small,.actions){display:block;padding:3px 7px}
+#chat article:has(.media) .actions{display:flex}
+#chat article .media.image img,.media.video video,.hit .media img{display:block;object-fit:contain;width:auto;max-width:100%;height:auto;max-height:min(40dvh,350px);border-radius:13px;margin:auto}
+.media.video{background:transparent;padding:0}
+#chat .media:empty{width:min(48vw,196px);height:128px;border-radius:13px;background:var(--tint)}
+#photos #legend{grid-column:1/-1;resize:none;background:var(--s2);padding:12px;border-radius:14px;color:var(--tx);border:none;font:inherit;font-size:16px}
+#photopreview{max-height:43dvh;overflow:auto;padding:5px}
+#photopreview div{position:relative;border-radius:12px}
+#photopreview img,#photopreview video{width:100%;height:100%;max-height:34dvh;object-fit:contain}
+#photopreview button{position:absolute;top:3px;right:3px;border-radius:50%;background:#111c;color:white;font-size:19px}
+.picked{outline:2px solid var(--ac);outline-offset:-1px}
+#view #zoom{touch-action:pan-x pan-y}
+#chat .tick.planet{display:inline-block;position:relative;width:19px;height:15px;vertical-align:middle;color:var(--mu);animation:arrive .3s ease-out}
+.planet:before,.planet:after{content:'';position:absolute;inset:4px 1px;border:1.5px solid currentColor;border-radius:50%;transform:rotate(-32deg)}
+.planet{background:radial-gradient(circle at center,currentColor 2px,transparent 2.8px)}
+.planet.p1:before,.planet.p1:after,.planet.p2:after,.planet.p0:after{display:none}
+.planet.p3:after{transform:rotate(32deg)}
+#chat .planet.p3{color:#55d9ff;filter:drop-shadow(0 0 3px #3baeff80)}
+.planet.p0:before{inset:1px 3px;border-top-color:transparent;animation:spin50 .78s linear infinite}
+@keyframes spin50{to{transform:rotate(328deg)}}
+@keyframes arrive{from{opacity:.25;scale:.6}}
+#typing,#activeAI{min-height:32px;align-items:center;gap:9px;font-size:12px}
+.singularity{position:relative;display:inline-block;flex:none;width:19px;height:19px;margin:0 7px;background:radial-gradient(circle,#03020a 49%,#e6f7ff 55%,var(--ac) 62%,transparent 70%);box-shadow:0 0 14px var(--ac);border-radius:50%;animation:birth .78s both}
+.singularity i{position:absolute;inset:3px -7px;border:1.5px solid var(--pop);border-width:1px 0 2px 1px;border-radius:50%;transform:rotate(-21deg) scaleY(.68);animation:orbitGlow 1.8s ease-in-out infinite alternate,arrive .55s .23s backwards}
+.singularity i:nth-child(2){inset:5px -10px;animation-delay:-.6s,.34s;border-color:#88e2ff}
+.singularity i:nth-child(3){inset:1px -4px;animation-delay:-1s,.42s;border-color:#ffe2a8}
+.singularity i:after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 70%,#fff);mask:radial-gradient(transparent 54%,black 58%);animation:spin50 1.3s linear infinite}
+@keyframes birth{0%,21%{scale:.19;box-shadow:none}74%{scale:1.13}100%{scale:1}}
+@keyframes orbitGlow{to{transform:rotate(-10deg) scaleY(.4);filter:drop-shadow(0 0 3px var(--ac))}}
+.dying .singularity{animation:arrive .22s reverse both}
+.cosmos{position:absolute;z-index:6;pointer-events:none}
+#preferences[open]{display:block;position:fixed;inset:0;box-sizing:border-box;width:min(100%,820px);height:var(--visible-height,100dvh);max-height:none;max-width:none;margin:0 auto;padding:env(safe-area-inset-top) 16px calc(110px + env(safe-area-inset-bottom));background:var(--bg);border:0;border-radius:0;animation:pageIn .22s both}
+#preferences::backdrop{background:var(--bg)}
+#preferences .sh{background:var(--bg)}
+#preferences .profile{background:linear-gradient(115deg,var(--tint),var(--panel));border-radius:23px;padding:20px;margin:8px 0 20px}
+#preferences #bottomNav{position:fixed;display:flex;max-width:min(430px,93vw);background:var(--s1);margin:auto}
+#preferences #navChats{background:none;color:var(--mu)}
+#preferences #navYou{background:var(--tint);color:var(--pop)}
+#preferences.subpage #preferencesContent>:not(details[open]),#preferences.subpage details summary,#preferences.subpage>.grp{display:none}
+#preferences details[open]{animation:pageIn .2s both}
+@keyframes pageIn{from{opacity:.45;translate:15px 0}to{opacity:1;translate:0 0}}
+#studio .toolstrip,.lettering{display:flex;gap:6px;align-items:center;margin:7px 0}
+#studio .lettering{display:block}
+#studio .toolstrip>*{font-size:13px;flex:1;min-width:0;padding:6px 3px;white-space:nowrap}
+#studio .toolstrip input[type=search]{font-size:16px;flex:3;padding:10px}
+#studio .toolstrip input[type=color]{width:32px;min-width:30px;padding:1px}
+#studio .toolstrip label{font-size:12px;flex-direction:row}
+#studio .toolstrip select{max-width:37%}
+#studio #collection{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#studio #collection button{position:relative;background:var(--s2);padding:3px;overflow:hidden}
+#collection canvas{width:100%;height:auto;pointer-events:none}
+#collection .moreArt{grid-column:1/-1;aspect-ratio:auto;background:var(--tint);width:100%}
+#collection .starMark{font-size:11px;right:1px;top:1px;background:var(--s1);border-radius:50%;padding:2px}
+#shelf .stickerActions{display:flex;gap:3px;flex-wrap:wrap}
+#studio #preview{display:block;margin:auto;border-radius:15px;top:0}
+#studio:has(#useTrack[hidden]) label:has(#useTrack){display:none}
+#videoPanel{padding:5px;overflow-x:hidden}
+#videoPanel.playing{border-radius:17px}
+#videoPanel #playerBar{touch-action:none}
+#videoPanel #dragPlayer{flex:1;min-width:30px;cursor:grab;touch-action:none;user-select:none;font-size:12px}
+#videoPanel #playerBar .icon{width:26px;min-width:26px;padding:4px}
+#videoPanel #playerSize{padding:2px;width:39px;height:28px;font-size:13px;min-width:34px}
+#videoPanel #videoTabs svg path,#videoPanel #videoTabs svg rect{stroke:currentColor;stroke-width:1.7;fill:none}
+#videoPanel #ytResults button{width:100%;gap:8px;justify-content:flex-start;text-align:left;margin:5px 0;font-size:13px}
+#ytResults img{max-width:31%;border-radius:8px}
+#videoPanel #videoFrame iframe{width:100%;height:var(--vh50);min-height:200px;aspect-ratio:auto}
+#videoPanel:not(.playing) .deck{display:none}
+.deck{display:grid;grid-template-columns:repeat(8,1fr);align-items:center}
+.deck input{grid-column:1/-1;width:100%;height:16px;margin:4px 0;accent-color:var(--ac)}
+.deck button{min-width:0;padding:0;font-size:11px;min-height:31px;background:none}
+.deck button:nth-child(2),.deck button:nth-child(6),.deck button:last-child{font-size:19px}
+.noMotion48 *{animation:none!important;transition:none!important}
+@media(max-width:360px){body.joined main>header{gap:2px;padding-inline:5px}#studio #collection{grid-template-columns:repeat(3,minmax(0,1fr))}}
+

@@ -109,7 +109,7 @@ main>header #aiOpen{color:var(--pop);background:var(--tint);width:38px;height:38
 body:not(.joined) :is(#aiOpen,#moreOpen){display:none}
 body:not(.joined) main>header{background:none;border:none;padding:21px 22px 9px;min-height:72px}
 body:not(.joined) main>header .heading b{font-size:19px}
-body:not(.joined) main>header:after{content:"4.9";border-radius:20px;border:1px solid var(--line);padding:4px 10px;color:var(--mu);font-size:12px;font-weight:600}
+body:not(.joined) main>header:after{content:"5.0";border-radius:20px;border:1px solid var(--line);padding:4px 10px;color:var(--mu);font-size:12px;font-weight:600}
 #rooms{padding:12px 21px 112px!important}
 .sectionTitle{display:flex;justify-content:space-between;align-items:center;margin:14px 0 20px}
 #rooms h1{margin:0;font-size:33px;font-weight:735;letter-spacing:-1.35px}

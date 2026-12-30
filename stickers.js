@@ -3,9 +3,8 @@ let playingSound=null,stopSound;
 function quiet(){clearTimeout(stopSound);if(playingSound){playingSound.pause();playingSound=null}}
 function playEffect(effect){
  quiet();if(!effect?.sound)return;
- const a=playingSound=new Audio(effect.sound);a.loop=false;
+ const a=playingSound=new Audio(effect.sound);a.loop=false;a.onplaying=()=>{if(playingSound===a)stopSound=setTimeout(quiet,Math.min(10000,effect.ms))};
  a.play().catch(()=>toast('Não consegui tocar este som.'));
- stopSound=setTimeout(quiet,Math.min(6000,effect.ms))
 }
 function showSticker(slot,data){
  const im=new Image();im.className='sticker';im.alt='Figurinha';im.draggable=false;
@@ -42,7 +41,7 @@ async function storage(action,arg){
   t.oncomplete=()=>{resolve(req.result);db.close()};t.onabort=()=>{db.close();reject(t.error)}
  })
 }
-let collection=[],category='Todas',manage=false;
+let collection=[],category='Em alta',manage=false;
 async function populate(){
  try{
   collection=await storage('getAll');
@@ -61,49 +60,25 @@ async function storeSticker(data,pack='Salvas'){
  if(!collection.length)await populate();
  if(collection.some(x=>x.body===data.body&&x.effect?.sound===data.effect?.sound)){toast('Essa já está salva.');return true}
  try{
-  const item={id:random(),body:data.body,effect:data.effect||null,pack:pack||'Salvas',created:Date.now()};
-  await storage('put',item);collection.unshift(item);category='Todas';showCollection();toast('Figurinha salva');return true
+  const item={id:random(),body:data.body,project:data.project,effect:data.effect||null,pack:pack||'Salvas',created:Date.now()};
+  await storage('put',item);collection.unshift(item);category='Minhas';showCollection();toast('Figurinha salva');return true
  }catch{toast('Não foi possível salvar no aparelho.');return false}
 }
 async function saveMessageSticker(m){try{await storeSticker(await getMedia(m))}catch{toast('Figurinha indisponível.')}}
-function showCollection(){
- const shelf=$('shelf'),list=$('collection');shelf.replaceChildren();list.replaceChildren();
- for(const name of new Set(['Todas','Recentes','Favoritas',...collection.map(x=>x.pack)])){
-  shelf.append(btn(name,()=>{category=name;showCollection()},name===category?'chosen':''))
- }
- if(collection.length)shelf.append(btn(manage?'Pronto':'Organizar',()=>{manage=!manage;showCollection()},'accent'));
- for(const item of collection.filter(x=>category==='Todas'||category==='Favoritas'&&x.favorite||category==='Recentes'&&x.recent||category===x.pack)
-  .sort((a,b)=>category==='Recentes'?b.recent-a.recent:b.created-a.created)){
-  const b=btn('',async()=>{
-   if(manage){stickerActions(item);return}
-   $('studio').close();item.recent=Date.now();storage('put',item).catch(()=>{});
-   send('send',{kind:'sticker',body:item.body,effect:item.effect})
-  });
-  const im=new Image();im.src=item.body;im.alt='Enviar figurinha';im.loading='lazy';b.append(im);
-  if(item.favorite)b.append(node('span','starMark','★'));
-  b.oncontextmenu=e=>{e.preventDefault();stickerActions(item)};list.append(b)
- }
-}
-function stickerActions(item){
- const actions=node('div','stickerActions'),update=async()=>{await storage('put',item);showCollection()};
- actions.append(btn(item.favorite?'Desfavoritar':'Favoritar',()=>{item.favorite=!item.favorite;update()}),
-  btn('Editar cópia',()=>editExisting(item)),btn('Remover',async()=>{if(await ask('Remover esta figurinha do aparelho?')){await storage('delete',item.id);populate()}}),btn('Fechar',showCollection));
- $('shelf').replaceChildren(actions)
-}
-$('stickers').onclick=()=>{manage=false;$('editor').hidden=true;$('collection').hidden=$('shelf').hidden=false;$('newSticker').textContent='Criar figurinha';$('studio').showModal();populate()};
+$('stickers').onclick=()=>{manage=false;chosen50.clear();search50.value='';$('editor').hidden=true;$('collection').hidden=$('shelf').hidden=false;$('newSticker').textContent='Criar figurinha';$('studio').showModal();populate()};
 $('closeStudio').onclick=()=>$('studio').close();
 $('editor').innerHTML='<canvas id="preview" width="320" height="320"></canvas><div class="fileLine"><label>Foto, GIF ou vídeo<input id="stickerfile" type="file" accept="image/*,video/*" class="sr"></label><label>Som opcional<input id="soundFile" type="file" accept="audio/*" class="sr"></label></div>'+
  '<button id="removeSound" hidden>Remover som</button><input id="caption" maxlength="40" placeholder="Texto ou emoji">'+
  '<div class="fileLine"><select id="motion" aria-label="Animação"><option>Original</option><option>Pular</option><option>Pulsar</option><option>Balançar</option><option>Girar</option></select><select id="fx" aria-label="Filtro"><option>Sem filtro</option><option>Preto e branco</option><option>Vibrante</option><option>Fundo uniforme</option><option>Círculo</option></select></div>'+
  '<label>Zoom<input id="zoomSticker" type="range" min="50" max="240" value="100"></label><label>Giro<input id="turn" type="range" min="-180" max="180" value="0"></label>'+
  '<label id="startLine" hidden>Início <output id="startTime"></output><input type="range" id="clipStart" min="0" step=".1" value="0"></label>'+
- '<label>Duração <output id="durationLabel"></output><input id="duration" type="range" min=".5" max="6" value="2" step=".1"></label>'+
+ '<label>Duração <output id="durationLabel"></output><input id="duration" type="range" min=".5" max="10" value="2" step=".1"></label>'+
  '<label><input type="checkbox" id="crop"> Preencher quadrado</label><input id="packName" maxlength="20" placeholder="Nome do pacote (opcional)">'+
- '<p id="stickerStatus" role="status">Arraste na prévia para reposicionar.</p><button id="testClip">Prévia com som</button><button id="saveSticker">Salvar figurinha</button>';
+ '<p id="stickerStatus" role="status">Arraste na prévia para reposicionar.</p><button id="testClip">Testar prévia</button><button id="saveSticker">Salvar figurinha</button>';
 let source=null,sourceUrl='',movingClip=false,video=false,audioFile=null,effect=null,shift=[0,0],offset=null,frameJob,work=0,building=false,original=null,mime='';
-const preview=$('preview'),duration=()=>Math.min(+$('duration').value,video?Math.max(.1,source.duration-+$('clipStart').value):6);
+const preview=$('preview'),duration=()=>Math.min(+$('duration').value,video?Math.max(.1,source.duration-+$('clipStart').value):10);
 function resetEditor(){
- work++;quiet();cancelAnimationFrame(frameJob);if(video)source?.pause();
+ work++;quiet();resetLayers();cancelAnimationFrame(frameJob);if(video)source?.pause();
  if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl='';source=null;video=movingClip=building=false;audioFile=effect=original=null;shift=[0,0];
  for(const id of ['stickerfile','soundFile','caption','packName'])$(id).value='';
  $('turn').value=$('clipStart').value=0;$('zoomSticker').value=100;$('duration').value=2;
@@ -112,7 +87,7 @@ function resetEditor(){
  $('stickerStatus').textContent='Arraste na prévia para reposicionar.'
 }
 function toggleEditor(show){
- resetEditor();$('editor').hidden=!show;$('shelf').hidden=$('collection').hidden=show;
+ resetEditor();tools50.hidden=show;$('editor').hidden=!show;$('shelf').hidden=$('collection').hidden=show;
  $('newSticker').textContent=show?'Voltar às figurinhas':'Criar figurinha';
  if(show)previewLoop();else showCollection()
 }
@@ -120,11 +95,11 @@ $('newSticker').onclick=()=>toggleEditor($('editor').hidden);
 $('studio').onclose=resetEditor;
 async function editExisting(data){
  if(!$('studio').open)$('studio').showModal();toggleEditor(true);
- effect=data.effect||null;$('removeSound').hidden=!effect;await openSource(data.body)
+ effect=data.effect||null;$('removeSound').hidden=!effect;if(data.project)await restoreProject(data.project);else await openSource(data.body)
 }
 function waitFor(el,type){
  return new Promise((resolve,reject)=>{
-  const timeout=setTimeout(fail,6000);
+  const timeout=setTimeout(fail,10000);
   function clear(){clearTimeout(timeout);el.removeEventListener(type,ok);el.removeEventListener('error',fail)}
   function fail(){clear();reject(Error('Não consegui abrir esse formato.'))}
   function ok(){clear();resolve()}
@@ -132,7 +107,7 @@ function waitFor(el,type){
  })
 }
 async function openSource(src){
- const seq=++work;if(video)source.pause();if(sourceUrl)URL.revokeObjectURL(sourceUrl);
+ const seq=++work;if(video)source?.pause();if(sourceUrl)URL.revokeObjectURL(sourceUrl);
  source=null;shift=[0,0];original=src;
  const isFile=typeof src!=='string';mime=isFile?src.type:src.slice(5,src.indexOf(';'));
  const u=isFile?(sourceUrl=URL.createObjectURL(src)):src;
@@ -152,18 +127,15 @@ async function openSource(src){
   }
  }
  if(seq!==work){im.pause?.();return}
- source=im;$('startLine').hidden=!video;
+ source=im;$('useTrack').hidden=!video;$('startLine').hidden=!video;
  $('stickerStatus').textContent=video?'Ajuste o início e a duração do trecho.':movingClip?'Sem alterações, a animação original é preservada.':'Arraste na prévia para reposicionar.'
 }
 $('stickerfile').onchange=async e=>{
- const file=e.target.files[0];if(!file)return;
+ const file=e.target.files[0];if(!file)return;$('removeSound').click();
  try{await openSource(file)}catch(err){video=false;toast(err.message)}
 };
-$('soundFile').onchange=e=>{audioFile=e.target.files[0];if(audioFile){effect=null;$('removeSound').hidden=false}};
-$('removeSound').onclick=()=>{audioFile=effect=null;$('soundFile').value='';$('removeSound').hidden=true;quiet()};
-preview.onpointerdown=e=>{offset=[e.clientX,e.clientY,...shift];preview.setPointerCapture(e.pointerId)};
-preview.onpointermove=e=>{if(offset)shift=[offset[2]+(e.clientX-offset[0])/preview.clientWidth,offset[3]+(e.clientY-offset[1])/preview.clientHeight]};
-preview.onpointerup=preview.onpointercancel=()=>offset=null;
+$('soundFile').onchange=e=>{audioFile=e.target.files[0];if(audioFile){$('useTrack').checked=false;effect=null;$('removeSound').hidden=false}};
+$('removeSound').onclick=()=>{audioFile=effect=null;$('useTrack').checked=false;$('soundFile').value='';$('removeSound').hidden=true;quiet()};
 function draw(c,t,src=source){
  const size=c.width,g=c.getContext('2d',{willReadFrequently:true});
  const swing=Math.sin(2*Math.PI*t),motion=$('motion').value,fx=$('fx').value;
@@ -188,15 +160,9 @@ function draw(c,t,src=source){
    g.putImageData(pic,0,0)
   }
  }
- const caption=$('caption').value.trim()||(src?'':'✨');
- if(caption){
-  g.scale(1/size,1/size);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=size*.027;
-  g.font='900 '+Math.round(size*(src?.14:caption.length<4?.46:.23))+'px system-ui';
-  g.strokeStyle='#191324';g.fillStyle='white';const y=src?size*.33:0;g.strokeText(caption,0,y,.95*size);g.fillText(caption,0,y,.95*size)
- }
- g.restore()
+ g.restore();paintLetters(g,size,t)
 }
-let previewStart=0;
+let motionStart=0,previewStart=0;
 function previewLoop(time=0){
  if(!building&&(!video||source?.readyState>=2)&&time-previewStart>65){
   previewStart=time;
@@ -205,7 +171,7 @@ function previewLoop(time=0){
   if(video&&(source.currentTime<+$('clipStart').value||source.currentTime>=+$('clipStart').value+seconds||source.ended)){
     source.currentTime=+$('clipStart').value;source.play().catch(()=>{})
   }
-  draw(preview,(time/1000%seconds)/seconds)
+  draw(preview,((time-motionStart)/1000%seconds)/seconds)
  }
  frameJob=requestAnimationFrame(previewLoop)
 }
@@ -215,12 +181,12 @@ async function soundFor(ms){
  const ctx=new AudioContext();
  try{
   const track=await ctx.decodeAudioData(await audioFile.arrayBuffer()),samples=track.getChannelData(0);
-  const rate=10500,count=Math.floor(rate*Math.min(ms/1000,track.duration));
+  const skip=audioFile===original?+$('clipStart').value:0,rate=8000,count=Math.floor(rate*Math.min(ms/1000,track.duration-skip));if(count<1)throw Error('Sem som no trecho.');
   const bytes=new ArrayBuffer(44+count*2),v=new DataView(bytes);
   const word=(i,s)=>[...s].forEach((x,j)=>v.setUint8(i+j,x.charCodeAt()));
   word(0,'RIFF');v.setUint32(4,36+2*count,true);word(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
   v.setUint32(24,rate,true);v.setUint32(28,2*rate,true);v.setUint16(32,2,true);v.setUint16(34,16,true);word(36,'data');v.setUint32(40,count*2,true);
-  for(let i=0;i<count;i++)v.setInt16(44+2*i,32767*Math.max(-1,Math.min(1,samples[Math.floor(i*track.sampleRate/rate)]))*Math.min(1,(count-i)/110),true);
+  for(let i=0;i<count;i++)v.setInt16(44+2*i,32767*Math.max(-1,Math.min(1,samples[Math.floor((skip+i/rate)*track.sampleRate)]))*Math.min(1,(count-i)/110),true);
   return {sound:await readBlob(new Blob([bytes],{type:'audio/wav'})),ms}
  }finally{ctx.close()}
 }
@@ -228,7 +194,7 @@ $('testClip').onclick=async()=>{
  try{
   const sound=await soundFor(Math.round(duration()*1000));
   if(video){source.currentTime=+$('clipStart').value;source.play().catch(()=>{})}
-  if(sound)playEffect(sound);else toast('Escolha um arquivo de som para ouvir a prévia.')
+  motionStart=performance.now();if(sound)playEffect(sound);else toast('Prévia sem som')
  }catch(e){toast('Não consegui abrir esse som.')}
 };
 function animateTime(body){
@@ -243,20 +209,20 @@ function animateTime(body){
  return total
 }
 async function exportSticker(seq){
- if(!source&&!$('caption').value.trim())throw Error('Escolha uma imagem ou escreva um texto.');
- const still=$('motion').value==='Original';
- const unedited=still&&!$('caption').value&&!$('crop').checked&&+$('turn').value===0&&+$('zoomSticker').value===100&&$('fx').selectedIndex===0&&!shift.some(Boolean);
+ if(!source&&!letters.some(l=>l.text.trim()))throw Error('Escolha uma imagem ou escreva um texto.');
+ const still=$('motion').value==='Original'&&!letters.some(x=>x.text&&x.fx!=='Parado');
+ const unedited=still&&!letters.some(l=>l.text)&&!$('crop').checked&&+$('turn').value===0&&+$('zoomSticker').value===100&&$('fx').selectedIndex===0&&!shift.some(Boolean);
  if(movingClip&&unedited){
   const body=typeof original==='string'?original:await readBlob(original);
-  if(body.length<=900000){
-   const ms=Math.max(100,Math.min(6000,animateTime(body)||Math.round(duration()*1000)));
-   return {body,effect:await soundFor(ms)}
+  if(body.length<=900000&&animateTime(body)<=10000){
+   const ms=Math.max(100,Math.min(10000,animateTime(body)||Math.round(duration()*1000)));
+   return {body,effect:await trySound(ms)}
   }
  }
  const seconds=duration(),animated=video||!still||movingClip;
  const c=node('canvas'),native=StickerCodec.native(c);
  const count=animated?Math.max(4,Math.round(seconds*(native?10:7))):1;
- const delay=Math.round(seconds*1000/count),sizes=native?(animated?[320,240,160,112]:[512,384]):[Math.min(512,Math.floor(Math.sqrt(317000/count)/2)*2)];
+ const delay=Math.min(Math.round(seconds*1000/count),Math.floor(10000/count)),sizes=native?(animated?[320,240,160,112]:[512,384]):[Math.min(512,Math.floor(Math.sqrt(317000/count)/2)*2)];
  let decoder,framesByTime=[];
  if(movingClip){
   if(!window.ImageDecoder)throw Error('Para manter a animação neste navegador, salve o GIF ou WebP sem editar ou use um vídeo.');
@@ -290,7 +256,7 @@ async function exportSticker(seq){
    const body=await StickerCodec.data(frames,size,delay);
    if(body.length>900000)continue;
    const check=new Image();check.src=body;await check.decode();
-   return {body,effect:await soundFor(Math.min(6000,count*delay))}
+   return {body,effect:await trySound(animated?Math.min(10000,count*delay):Math.round(seconds*1000))}
   }
   throw Error('O trecho ficou pesado. Reduza a duração.')
  }finally{decoder?.close();if(video&&source)source.play().catch(()=>{})}
@@ -300,7 +266,7 @@ $('saveSticker').onclick=async()=>{
  for(const e of $('editor').querySelectorAll('input,button,select'))e.disabled=true;
  try{
   const data=await exportSticker(seq);
-  if(work===seq&&await storeSticker(data,$('packName').value.trim()||'Criadas'))toggleEditor(false)
+  if(work!==seq)return;data.project=saveProject();if(await storeSticker(data,$('packName').value.trim()||'Criadas'))toggleEditor(false)
  }catch(e){if(work===seq)$('stickerStatus').textContent=e.message}
  finally{building=false;for(const e of $('editor').querySelectorAll('input,button,select'))e.disabled=false}
 };

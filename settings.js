@@ -25,7 +25,7 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
 }));
 $('topNew').onclick=()=>$('addRoom').click();
-const defaults={theme:'Escuro',accent:'#9674ed',font:16,glass:40,quality:'Automática',anim:'Equilibradas',flags:{
+const defaults={scene:'Supernova',indicator:'Buraco negro',receipt:'Órbitas',theme:'Escuro',accent:'#9674ed',font:16,glass:40,quality:'Automática',anim:'Equilibradas',flags:{
  avatars:true,rounded:true,compact:true,wall:true,keyboard:true,swipe:true,double:true,clock:true,scroll:true,
  previews:true,sound:false,haptic:true,autoplay:true,eco:false,fps:false,presence:true,writing:true,read:true,saveDrafts:true
 }};
@@ -73,11 +73,12 @@ function toggle(value,onChange){
 function buildSettings(){
  const box=$('preferencesContent');box.replaceChildren();
  const profile=node('div','profile'),ava=node('span','brand');ava.innerHTML=glyph(paths.star);
- const bio=node('div');bio.append(node('b','',$('name').value||'Você'),node('small','','Letícia AI  ·  4.9'));profile.append(ava,bio);box.append(profile);
+ const bio=node('div');bio.append(node('b','',$('name').value||'Você'),node('small','','Letícia AI  ·  5.0'));profile.append(ava,bio);box.append(profile);
  if(room)box.append(withIcon(btn('Personalizar esta conversa',()=>{$('preferences').close();heading.click()},'wide'),'layout'));
  const save=()=>{safeSet(prefKey,prefs);applyPrefs()};
  const menus=[
  ['Aparência','layout',{theme:['Tema','Escuro','Claro','AMOLED','Sistema'],accent:['Cor principal','color'],font:['Tamanho do texto',12,24],glass:['Transparência',0,100],avatars:'Avatares nas mensagens',rounded:'Balões arredondados',compact:'Modo compacto',wall:'Papel de parede por conversa'}],
+ ['Movimento e vistos','star',{scene:['Entrada na conversa','Supernova','Buraco negro','Aleatória','Desligada'],indicator:['Digitando','Buraco negro','Três pontos'],receipt:['Confirmações','Órbitas','Clássicas']}],
  ['Conversa','chats',{keyboard:'Manter teclado ao enviar',swipe:'Deslizar para responder',double:'Dois toques para reagir',clock:'Horário das mensagens',scroll:'Acompanhar novas mensagens',previews:'Mostrar cartões de links',saveDrafts:'Salvar rascunhos'}],
  ['Fotos e figurinhas','media',{quality:['Qualidade','Automática','Econômica','HD','Original'],autoplay:'Animar figurinhas automaticamente'}],
  ['Áudio e toque','sound',{sound:'Som nas figurinhas ao tocar',haptic:'Vibrar ao responder, se disponível'}],
@@ -98,7 +99,7 @@ function buildSettings(){
     else for(const v of opts)input.add(new Option(v,v));
     input.id='pref-'+k;input.value=prefs[k];const line=row(label,input);
     const update=()=>{if(range)line.firstChild.textContent=label+' · '+prefs[k]+(k==='glass'?'%':'')};
-    input.oninput=()=>{prefs[k]=range?Number(input.value):input.value;update();save()};update();group.append(line)
+    input.oninput=()=>{prefs[k]=range?Number(input.value):input.value;update();save();refreshOrbits()};update();group.append(line)
    }
    d.append(group);box.append(d);
  }
