@@ -1,5 +1,5 @@
 'use strict';
-const attachment=node('input','sr');attachment.type='file';attachment.accept='.pdf,.zip,.txt,application/pdf,application/zip,text/plain';attachment.id='attachment51';document.body.append(attachment);
+const attachment=node('input','sr');attachment.type='file';attachment.accept='.pdf,.zip,.txt,application/pdf,application/zip,text/plain';attachment.id='attachment51';attachment.style.display='none';document.body.append(attachment);
 $('moreTools').append(withIcon(btn('Enviar arquivo',()=>{$('more').close();attachment.click()},'row'),'plus'));
 attachment.onchange=async()=>{
  const f=attachment.files[0],seq=epoch;attachment.value='';if(!f)return;
