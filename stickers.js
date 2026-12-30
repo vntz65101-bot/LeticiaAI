@@ -175,18 +175,54 @@ function previewLoop(time=0){
  }
  frameJob=requestAnimationFrame(previewLoop)
 }
+// Filter before conversion so high frequencies don't fold into the voice band.
+function stickerPCM(track,skip,ms){
+ const src=track.sampleRate,from=Math.round(skip*src),seconds=Math.min(ms/1000,(track.length-from)/src);
+ if(!(seconds>0))throw Error('Sem som no trecho.');
+ const channels=track.numberOfChannels>1&&seconds<=5?2:1;
+ const rate=Math.min(src,seconds*channels<=6.8?48000:32000);
+ const count=Math.floor(seconds*rate),size=count*channels*2;
+ const bytes=new ArrayBuffer(44+size),v=new DataView(bytes);
+ const word=(i,s)=>[...s].forEach((x,j)=>v.setUint8(i+j,x.charCodeAt()));
+ word(0,'RIFF');v.setUint32(4,36+size,true);word(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);
+ v.setUint32(24,rate,true);v.setUint32(28,2*channels*rate,true);v.setUint16(32,2*channels,true);v.setUint16(34,16,true);word(36,'data');v.setUint32(40,size,true);
+ const left=track.getChannelData(0),right=track.numberOfChannels>1?track.getChannelData(1):left;
+ const filters=[],end=from+Math.floor(seconds*src),cut=.91*rate/src;
+ function kernel(phase){
+  const taps=new Float64Array(48);let sum=0;
+  for(let j=0;j<48;j++){
+   const x=j-23-phase/256,w=Math.PI*x/24;
+   sum+=taps[j]=(x===0?cut:Math.sin(Math.PI*x*cut)/(Math.PI*x))*(.42+.5*Math.cos(w)+.08*Math.cos(2*w))
+  }
+  return taps.map(t=>t/sum)
+ }
+ const output=new Float32Array(count*channels);let peak=0;
+ for(let i=0;i<count;i++){
+  const pos=i*src/rate,at=Math.floor(pos)+from;
+  let l=left[at],r=right[at];
+  if(rate!==src){
+   const phase=Math.round((pos-Math.floor(pos))*256),taps=filters[phase]??=kernel(phase);
+   l=r=0;
+   for(let j=0;j<48;j++){
+    const idx=at+j-23;if(idx<from||idx>=end)continue;
+    l+=left[idx]*taps[j];r+=right[idx]*taps[j]
+   }
+  }
+  const fade=Math.min(1,i/(rate*.002),(count-1-i)/(rate*.009));
+  if(channels===2){output[2*i]=l*fade;output[2*i+1]=r*fade;peak=Math.max(peak,Math.abs(l),Math.abs(r))}
+  else{output[i]=.5*(l+r)*fade;peak=Math.max(peak,Math.abs(output[i]))}
+ }
+ const gain=.97/Math.max(.97,peak);
+ for(let i=0;i<output.length;i++)v.setInt16(44+i*2,Math.round(output[i]*gain*32767),true);
+ return bytes
+}
 async function soundFor(ms){
  if(!audioFile)return effect?{sound:effect.sound,ms:Math.min(ms,effect.ms)}:null;
  const file=audioFile,offset=file===original?+$('clipStart').value:0;
  const ctx=new AudioContext();
  try{
-  ctx.resume().catch(()=>{});const [track,skip]=await prepareTrack(ctx,file,offset,ms/1000),samples=track.getChannelData(0);
-  const rate=8000,count=Math.floor(rate*Math.min(ms/1000,track.duration-skip));if(count<1)throw Error('Sem som no trecho.');
-  const bytes=new ArrayBuffer(44+count*2),v=new DataView(bytes);
-  const word=(i,s)=>[...s].forEach((x,j)=>v.setUint8(i+j,x.charCodeAt()));
-  word(0,'RIFF');v.setUint32(4,36+2*count,true);word(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
-  v.setUint32(24,rate,true);v.setUint32(28,2*rate,true);v.setUint16(32,2,true);v.setUint16(34,16,true);word(36,'data');v.setUint32(40,count*2,true);
-  for(let i=0;i<count;i++)v.setInt16(44+2*i,32767*Math.max(-1,Math.min(1,samples[Math.floor((skip+i/rate)*track.sampleRate)]))*Math.min(1,(count-i)/110),true);
+  ctx.resume().catch(()=>{});const [track,skip]=await prepareTrack(ctx,file,offset,ms/1000);
+  const bytes=stickerPCM(track,skip,ms);
   return {sound:await readBlob(new Blob([bytes],{type:'audio/wav'})),ms}
  }finally{ctx.close()}
 }

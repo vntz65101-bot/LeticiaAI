@@ -42,8 +42,8 @@ let localEncoder=null;
 async function extractTrack(ctx,file,skip,seconds){
  const tag=node(file.type.startsWith('video/')?'video':'audio'),url=URL.createObjectURL(file);
  tag.playsInline=true;tag.preload='auto';tag.src=url;
- const input=ctx.createMediaElementSource(tag),proc=ctx.createScriptProcessor(2048,1,1);
- const result=ctx.createBuffer(1,Math.ceil(seconds*ctx.sampleRate),ctx.sampleRate),samples=result.getChannelData(0);
+ const input=ctx.createMediaElementSource(tag),proc=ctx.createScriptProcessor(2048,2,1);
+ const result=ctx.createBuffer(2,Math.ceil(seconds*ctx.sampleRate),ctx.sampleRate),samples=result.getChannelData(0);
  let timer,at=0,nonzero=false;
  try{
   if(!tag.readyState)await waitFor(tag,'loadedmetadata');
@@ -56,7 +56,9 @@ async function extractTrack(ctx,file,skip,seconds){
     if(tag.paused||tag.seeking)return;
     const data=e.inputBuffer.getChannelData(0).subarray(0,samples.length-at);
     if(!nonzero)nonzero=data.some(v=>Math.abs(v)>.00001);
-    samples.set(data,at);at+=data.length;
+    const right=e.inputBuffer.getChannelData(1).subarray(0,data.length);
+    if(!nonzero)nonzero=right.some(v=>Math.abs(v)>.00001);
+    samples.set(data,at);result.getChannelData(1).set(right,at);at+=data.length;
     if(at>=samples.length||tag.currentTime>=skip+seconds+.05)done()
    };
    tag.play().catch(reject)
