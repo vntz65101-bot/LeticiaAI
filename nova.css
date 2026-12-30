@@ -189,3 +189,13 @@ body.joined main>header #aiOpen{color:var(--pop);background:var(--tint);border-r
 #videoPanel[hidden]{display:none!important}
 #videoPanel .return51:not([hidden]) ~ #playerSearch{display:none}
 #videoPanel #playerBar #playerSize{min-width:34px;max-width:39px}
+
+#videoPanel.docked51{padding:0;display:flex;align-items:center;overflow:hidden;border-radius:15px;background:var(--s1);border:1px solid var(--tint);box-shadow:0 5px 20px #0006;max-height:none;left:auto;right:8px;top:var(--dock-top);width:auto}
+#videoPanel.docked51.left51{right:auto;left:8px;flex-direction:row-reverse}
+#videoPanel.docked51>:not(#videoFrame):not(.dockTools51),#videoPanel:not(.docked51) .dockTools51{display:none!important}
+#videoPanel.docked51 #videoFrame{width:var(--dw);height:var(--dh);overflow:hidden;flex:none;border-radius:12px;background:black}
+#videoPanel.docked51 #videoFrame iframe{width:var(--iw);height:var(--ih);max-height:none;max-width:none;transform-origin:0 0;transform:scale(var(--ds))}
+.dockTools51{display:grid;width:40px;align-self:stretch}
+.dockTools51 button{display:grid;place-items:center;color:var(--pop);touch-action:manipulation}
+.dockTools51 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:no-preference){#videoPanel.docked51{animation:dockIn51 .18s ease-out}@keyframes dockIn51{from{transform:translateY(-6px) scale(.96)}}}

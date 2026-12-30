@@ -57,9 +57,36 @@ controls.addEventListener('touchend',e=>{
  const dx=e.changedTouches[0].clientX-swipe51.clientX,dy=e.changedTouches[0].clientY-swipe51.clientY;swipe51=null;
  if(Math.abs(dx)>46&&Math.abs(dx)>1.6*Math.abs(dy)){if(e.cancelable)e.preventDefault();advance50(dx<0?1:-1)}
 },{passive:false});
+let dockLeft51=false,dockBaseline51=innerHeight,dockShrank51=false;
+$('msg').addEventListener('blur',()=>{dockShrank51=false});
+const dockTools51=node('div','dockTools51');
+const switch51=btn('',()=>{dockLeft51=!dockLeft51;fitPlayer()}),expand51=btn('',()=>{$('msg').blur();fitPlayer()});
+playerIcon(switch51,'Trocar de lado','M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5');
+playerIcon(expand51,'Ampliar vídeo e fechar teclado','M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7');
+dockTools51.append(switch51,expand51);panel.append(dockTools51);
+dockTools51.addEventListener('pointerdown',e=>e.preventDefault());
+dockTools51.addEventListener('mousedown',e=>e.preventDefault());
+function refreshDock51(){requestAnimationFrame(fitPlayer)}
+$('msg').addEventListener('focus',refreshDock51);
+$('msg').addEventListener('blur',refreshDock51);
+new ResizeObserver(refreshDock51).observe($('form'));
 function fitPlayer(){
  const vv=window.visualViewport,h=vv?.height||innerHeight,W=main.clientWidth;
 
+ if(document.activeElement!==$('msg'))dockBaseline51=Math.max(h,innerHeight);
+ const shrunk51=Math.max(innerHeight,dockBaseline51)-h>70;
+ if(shrunk51&&document.activeElement===$('msg'))dockShrank51=true;
+ const dock=!!videoId&&!panel.hidden&&document.activeElement===$('msg')&&(shrunk51||!dockShrank51&&matchMedia('(pointer:coarse)').matches);
+ panel.classList.toggle('docked51',dock);
+ panel.classList.toggle('left51',dock&&dockLeft51);
+ if(dock){
+  const top=main.querySelector('header').getBoundingClientRect().bottom-main.getBoundingClientRect().top+5;
+  const space=h-top-$('form').offsetHeight-16;
+  const iw=vertical?207:368,ih=vertical?368:207;
+  const scale=Math.min((W-66)/iw,Math.max(72,space)/ih,vertical ? .43 : .46);
+  for(const [k,v] of Object.entries({'dock-top':space<78?4:top,dw:iw*scale,dh:ih*scale,iw,ih}))panel.style.setProperty('--'+k,v+'px');
+  panel.style.setProperty('--ds',scale);panel.scrollTop=0;return
+ }
  const w=Math.min(W-16,panel.classList.contains('playing')?(h<480?232:Math.max(232,pwidth)):380);
  panel.style.setProperty('--player-w',w+'px');
  vf.style.setProperty('--vh50',Math.max(200,Math.min(h-(extra51.hidden?255:301),(w-14)*(vertical?16/9:9/16)))+'px');
