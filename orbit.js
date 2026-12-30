@@ -162,12 +162,14 @@ function startOrbit(){
  try{const data=JSON.parse(sessionStorage.getItem(itemKey('cache')));if(data?.rows.length&&Date.now()/60000-data.ts<30){
   data.rows.forEach(m=>messages.set(m.id,m));repaint();
  }}catch{}
- if(!moves()||prefs.scene==='Desligada')return;
+ if(prefs.scene==='Desligada')return;
+ const calm=prefs.entryMotion==='Reduzida'||(prefs.entryMotion!=='Sempre animar'&&(reduced.matches||prefs.anim==='Desligadas'));
+ const lite=flags.eco||calm;
  const c=node('canvas','cosmos'),g=c.getContext('2d');if(!g)return;
- const r=chat.getBoundingClientRect(),d=Math.min(devicePixelRatio,1.6),w=r.width,h=r.height;
+ const r=chat.getBoundingClientRect(),d=Math.min(devicePixelRatio,lite?1:1.6),w=r.width,h=r.height;
  c.width=w*d;c.height=h*d;c.style.cssText='width:'+w+'px;height:'+h+'px;left:'+chat.offsetLeft+'px;top:'+chat.offsetTop+'px';chat.after(c);
- const s=sky={c,begin:performance.now(),nova:prefs.scene==='Supernova'||prefs.scene==='Aleatória'&&Math.random()<.5};
- const tau=Math.PI*2,cloud=Array.from({length:440},()=>[Math.random()*tau,Math.random(),Math.random(),Math.random()]);
+ const s=sky={c,calm,begin:performance.now(),nova:prefs.scene==='Supernova'||prefs.scene==='Aleatória'&&Math.random()<.5};
+ const tau=Math.PI*2,cloud=Array.from({length:lite?160:440},()=>[Math.random()*tau,Math.random(),Math.random(),Math.random()]);
  const glow=(x,y,r,col,a=1,ratio=1)=>{
   if(r<=0)return;g.save();g.translate(x,y);g.scale(1,ratio);const grad=g.createRadialGradient(0,0,0,0,0,r);
   grad.addColorStop(0,'#fff');grad.addColorStop(.11,col);grad.addColorStop(.46,col+'55');grad.addColorStop(1,col+'00');
@@ -175,15 +177,16 @@ function startOrbit(){
  };
  function frame(now){
   if(!c.isConnected)return;
-  const t=(now-s.begin)/1000,p=s.ready?Math.max(0,(now-s.ready)/1000):0;
-  if(p>.97){c.remove();if(sky===s){sky=null;visibleNow()}return}
+  const t=calm?.35:(now-s.begin)/1000,p=s.ready?Math.max(0,(now-s.ready)/1000):0;
+  if(p>(calm?.21:.97)){c.remove();if(sky===s){sky=null;visibleNow()}return}
   g.setTransform(d,0,0,d,w*d/2,h*d/2);g.globalCompositeOperation='source-over';g.fillStyle='#080713';g.fillRect(-w/2,-h/2,w,h);
   c.style.opacity=Math.min(1,(.96-p)*1.8);
-  const a=t*3.1+p*4.2,k=Math.max(0,1-(p/.32)**2),blast=Math.max(0,(p-.29)/.68),R=Math.min(100,w*.235);
+  if(calm)c.style.opacity=Math.max(0,1-p*5);
+  const a=t*3.1+(calm?0:p*4.2),k=calm?1:Math.max(0,1-(p/.32)**2),blast=calm?0:Math.max(0,(p-.29)/.68),R=Math.min(100,w*.235);
   g.globalCompositeOperation='lighter';
   glow(0,0,R*3,prefs.accent,.24);
   for(const [u,v,z,q] of cloud){
-   const dist=(v+.08)*Math.hypot(w,h)*.55*(.15+.85*k)+blast*500*q,ang=u+t*.09+p*3*(1-v);
+   const dist=(v+.08)*Math.hypot(w,h)*.55*(.15+.85*k)+blast*500*q,ang=u+t*.09+(calm?0:p*3*(1-v));
    g.fillStyle='rgba(188,203,255,'+(.15+z*.58)+')';g.fillRect(Math.cos(ang)*dist,Math.sin(ang)*dist,1.4*q+.4,1.4*q+.4)
   }
   g.rotate(-.43);
@@ -224,15 +227,17 @@ function startOrbit(){
 function endOrbit(cancel){
  const s=sky;if(!s)return;
  if(cancel){cancelAnimationFrame(s.job);s.c.remove();sky=null;return}
- s.ready=Math.max(s.begin+100,performance.now());
+ const now=performance.now();
+ s.ready=Math.max(s.begin+(s.calm?350:480),now);
+ if(s.calm)return;
  const r=chat.getBoundingClientRect();
  let i=0;
  for(const a of chat.querySelectorAll('article,.intro')){
   const b=a.getBoundingClientRect();if(b.bottom<r.top||b.top>r.bottom)continue;
   const x=r.left+r.width/2-b.left-b.width/2,y=r.top+r.height/2-b.top-b.height/2;
-  a.animate([{opacity:0,transform:'translate('+x+'px,'+y+'px) scale(.08)'},{opacity:1,transform:'translate(0,0) scale(1)'}],{duration:550,delay:300+Math.min(i++,7)*24,easing:'cubic-bezier(.18,.82,.25,1.08)',fill:'backwards'})
+  a.animate([{opacity:0,transform:'translate('+x+'px,'+y+'px) scale(.08)'},{opacity:1,transform:'translate(0,0) scale(1)'}],{duration:550,delay:300+s.ready-now+Math.min(i++,7)*24,easing:'cubic-bezier(.18,.82,.25,1.08)',fill:'backwards'})
  }
- if(!moves())endOrbit(true)
+
 }
 
 const enter50=enterChat;

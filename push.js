@@ -23,11 +23,21 @@ async function subFor(id,enable){
 async function muteRoom(id){
  const sub=await subFor(id,false);if(sub)await call('push_remove',{room:id,endpoint:sub.endpoint})
 }
+function pushFailure(d){
+ const code=d.diagnostics?.[0];
+ if(d.attempted===0)return 'Este aparelho não foi encontrado na conversa. Ative novamente.';
+ if([404,410].includes(code))return 'Inscrição expirada ('+code+'). Toque em Renovar inscrição.';
+ if([401,403].includes(code)||code==='assinatura')return 'Falha na assinatura do servidor ('+code+'). Confira as chaves VAPID no Worker.';
+ if(code===429)return 'Muitos testes. Aguarde alguns minutos.';
+ if(code==='tempo')return 'O serviço de entrega demorou mais de 10 segundos. Tente de novo em instantes.';
+ if(code==='rede')return 'O Worker não conseguiu conectar ao serviço de entrega. Tente de novo em instantes.';
+ return code?'O serviço recusou o envio (HTTP '+code+').':'Sem confirmação do servidor. Tente novamente.';
+}
 function alertPage(id){
  if(!id||!rooms[id])return toast('Entre numa conversa primeiro.');
  const r=rooms[id];notifyList.replaceChildren();notifyOut.textContent='As prévias ficam ocultas por padrão. No iPhone, abra pela Tela de Início.';
  const update=fn=>async()=>{
-  try{notifyOut.textContent='Conferindo…';await fn()}catch(e){notifyOut.textContent=e.message+' Confira as permissões de notificação do aparelho.'}
+  try{notifyOut.textContent='Conferindo…';await fn()}catch(e){notifyOut.textContent=e.name==='NotAllowedError'?'Permita notificações nos ajustes do aparelho.':e.message}
  };
  const title=node('b','row',r.title),activate=btn(r.push?'Silenciar conversa':'Ativar nesta conversa',update(async()=>{
   if(!r.push){
@@ -44,7 +54,22 @@ function alertPage(id){
  notifyList.append(btn('Testar neste aparelho',update(async()=>{
   if(!r.push)throw Error('Ative as notificações primeiro.');
   const sub=await subFor(id,true),d=await call('push_test',{room:id,endpoint:sub.endpoint});
-  notifyOut.textContent=d.accepted?'O serviço aceitou o teste. Confira a central de notificações.':'Teste recusado. '+(d.diagnostics?.join(', ')||'Confira a rede e a assinatura.')+' Tente silenciar e reativar.'
+  notifyOut.textContent=d.accepted?'O serviço aceitou o teste. Confira a central de notificações.':pushFailure(d);
+  renew.hidden=![404,410].includes(d.diagnostics?.[0])
+ }),'row'));
+ const renew=btn('Renovar inscrição',update(async()=>{
+  const old=await subFor(id,false);
+  if(old)await old.unsubscribe();
+  await subFor(id,true);
+  for(const [other,saved] of Object.entries(rooms))if(other!==id&&saved.push)await subFor(other,true);
+  renew.hidden=true;notifyOut.textContent='Inscrição renovada. Teste novamente.'
+ }),'row accent');
+ renew.hidden=true;notifyList.append(renew);
+ notifyList.append(btn('Testar só a exibição local',update(async()=>{
+  const reg=await pushReg();
+  if(Notification.permission!=='granted')throw Error('Permita notificações nos ajustes do aparelho.');
+  await reg.showNotification('Letícia AI',{body:'Teste local de notificação',tag:'leticia-local',icon:'./icon.png'});
+  notifyOut.textContent='Teste local solicitado. Confira a central de notificações. Este teste não verifica a entrega pelo servidor.'
  }),'row'));
  if(!notifications.open)notifications.showModal()
 }
