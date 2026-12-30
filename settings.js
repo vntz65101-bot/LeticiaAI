@@ -1,4 +1,5 @@
 'use strict';
+const appVersion=document.title.split(' ').pop();document.querySelector('main>header').dataset.version=appVersion;
 const node=(tag,cls='',txt='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=txt;return n};
 const btn=(title,fn,cls='')=>{const b=node('button',cls,title);b.type='button';b.onclick=fn;return b};
 const glyph=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
@@ -74,7 +75,7 @@ function toggle(value,onChange){
 function buildSettings(){
  const box=$('preferencesContent');box.replaceChildren();
  const profile=node('div','profile'),ava=node('span','brand');ava.innerHTML=glyph(paths.star);
- const bio=node('div');bio.append(node('b','',$('name').value||'Você'),node('small','','Letícia AI  ·  5.1'));profile.append(ava,bio);box.append(profile);
+ const bio=node('div');bio.append(node('b','',$('name').value||'Você'),node('small','','Letícia AI  ·  '+appVersion));profile.append(ava,bio);box.append(profile);
  if(room)box.append(withIcon(btn('Personalizar esta conversa',()=>{$('preferences').close();heading.click()},'wide'),'layout'));
  const save=()=>{safeSet(prefKey,prefs);applyPrefs()};
  const menus=[

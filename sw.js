@@ -28,7 +28,7 @@ self.addEventListener('notificationclick',e=>{
 });
 
 
-const shell51=["./", "./leticia.css?v=5005", "./nova.css?v=5100", "./base.js?v=5005", "./settings.js?v=5100", "./webp.js?v=5010", "./stickers.js?v=5100", "./chat.js?v=5100", "./orbit.js?v=5100", "./media.js?v=5100", "./gallery.js?v=5005", "./layers.js?v=5010", "./player.js?v=5100", "./push.js?v=5012", "./studio.js?v=5016", "./together.js?v=5100", "./voice.js?v=5100", "./backup.js?v=5100", "./extras.js?v=5100"];
+const shell51=["./", "./leticia.css?v=5101", "./nova.css?v=5100", "./base.js?v=5005", "./settings.js?v=5101", "./webp.js?v=5010", "./stickers.js?v=5100", "./chat.js?v=5100", "./orbit.js?v=5100", "./media.js?v=5100", "./gallery.js?v=5005", "./layers.js?v=5010", "./player.js?v=5100", "./push.js?v=5012", "./studio.js?v=5016", "./together.js?v=5100", "./voice.js?v=5100", "./backup.js?v=5100", "./extras.js?v=5100"];
 
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open('leticia51-shell');
