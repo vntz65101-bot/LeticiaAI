@@ -389,21 +389,34 @@ function messageOptions(m){
    if(ai.vision)option('Perguntar à Letícia',async()=>{
     try{
      const {body}=await getMedia(m);
-     if(!/^data:image\/(jpeg|png|webp)/.test(body))return toast('Use uma foto em JPEG, PNG ou WebP.');
+     
      $('visionPreview').src=body;$('visionText').value='';$('vision').showModal()
     }catch{toast('Imagem indisponível.')}
    },'star');
    option('Criar figurinha com esta imagem',async()=>{try{editExisting(await getMedia(m))}catch{toast('Imagem indisponível.')}},'media')
   }
-  if(m.ai&&m.my_question)option('Pedir outra resposta',()=>send('retry_ai',{id:m.id}),'star');
+  if(m.ai&&m.my_question&&!m.body.startsWith('Não consegui ler a imagem'))option('Pedir outra resposta',()=>send('retry_ai',{id:m.id}),'star');
   const fav=loadJSON(itemKey('favorites'),[]),has=fav.includes(m.id);
   option(has?'Remover dos favoritos':'Favoritar',()=>{safeSet(itemKey('favorites'),has?fav.filter(id=>id!==m.id):[m.id,...fav]);toast(has?'Removida dos favoritos':'Salva nos favoritos')},'save');
   option(pin?.id===m.id?'Desafixar':'Fixar na sala',()=>send('pin',{id:m.id,remove:pin?.id===m.id}),'pin')
  }
  $('messageMenu').showModal()
 }
-$('askImage').onclick=()=>{
- $('vision').close();send('send',{kind:'text',vision:true,reply_to:selectedMessage.id,body:'@'+ai.name+' '+($('visionText').value.trim()||'O que tem nessa foto?')})
+$('askImage').onclick=async()=>{
+ const im=$('visionPreview'),seq=epoch,mid=selectedMessage.id;
+ $('askImage').disabled=true;
+ try{
+  await im.decode();
+  if(seq!==epoch||!$('vision').open)return;
+  const canvas=node('canvas'),scale=Math.min(1200/Math.max(im.naturalWidth,im.naturalHeight),2);
+  canvas.width=Math.max(1,Math.round(im.naturalWidth*scale));canvas.height=Math.max(1,Math.round(im.naturalHeight*scale));
+  const g=canvas.getContext('2d');g.fillStyle='white';g.fillRect(0,0,canvas.width,canvas.height);
+  g.drawImage(im,0,0,canvas.width,canvas.height);
+  let frame=canvas.toDataURL('image/jpeg',.87);if(frame.length>890000)frame=canvas.toDataURL('image/jpeg',.58);
+  if(frame.length>900000||frame==='data:,')throw Error();
+  $('vision').close();
+  send('send',{kind:'text',vision:true,frame,reply_to:mid,body:'@'+ai.name+' '+($('visionText').value.trim()||'O que tem nessa foto?')})
+ }catch{toast('Não consegui preparar a imagem. Tente outra foto.')}finally{$('askImage').disabled=false}
 };
 $('vision').onclose=()=>$('visionPreview').removeAttribute('src');
 $('moreOpen').onclick=()=>$('more').showModal();
