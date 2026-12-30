@@ -90,10 +90,14 @@ async function sync(){
   if(pin){$('pinBar').textContent='Fixada · '+excerpt(pin);$('pinBar').onclick=()=>goTo(pin.id)}
   waitingAI=d.working;if(!d.working)$('activeAI').replaceChildren();$('activeAI').hidden=!d.working;
   if(d.working&&(!$('activeAI').querySelector('.singularity,.dots')||$('activeAI').dataset.stop!==String(d.canStop))){
-    $('activeAI').dataset.stop=String(d.canStop);$('activeAI').replaceChildren(orbIcon(),node('span','',ai.name+' está respondendo…'));
+    $('activeAI').dataset.stop=String(d.canStop);$('activeAI').replaceChildren(orbIcon(),node('span','aiStatus51',ai.name+' está respondendo…'));
     if(d.canStop)$('activeAI').append(btn('Parar',()=>send('stop_ai',{})))
   }
-  if(d.working&&d.draft){const draft=$('activeAI').querySelector('span');if(draft)draft.textContent=d.draft.slice(-220)}
+  if(d.working){
+   const status51=$('activeAI').querySelector('.aiStatus51');
+   status51.textContent=d.draft?ai.name+' · '+d.draft.slice(-120):ai.name+' está respondendo…';
+   status51.scrollLeft=0
+  }
   if(!first&&d.messages===null&&stamp51&&d.stamp===stamp51){skips51++;ack();return}
   if(first){canPage=d.more;messages.clear()}
   const hidden=hiddenMessages(),filtered=d.messages.filter(x=>!hidden.includes(x.id));

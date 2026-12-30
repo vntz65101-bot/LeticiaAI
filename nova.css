@@ -199,3 +199,7 @@ body.joined main>header #aiOpen{color:var(--pop);background:var(--tint);border-r
 .dockTools51 button{display:grid;place-items:center;color:var(--pop);touch-action:manipulation}
 .dockTools51 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(prefers-reduced-motion:no-preference){#videoPanel.docked51{animation:dockIn51 .18s ease-out}@keyframes dockIn51{from{transform:translateY(-6px) scale(.96)}}}
+
+#activeAI>.aiStatus51,#typing>span:last-child{min-width:0;flex:1;overflow:hidden!important;white-space:nowrap;text-overflow:ellipsis}
+#activeAI>button,#activeAI>span:first-child,#typing>span:first-child{flex:none}
+#activeAI,#typing{min-width:0;max-width:100%;overflow:hidden}
