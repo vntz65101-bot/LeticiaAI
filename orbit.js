@@ -51,16 +51,63 @@ function gesture(a,m){
 }
 addEventListener('blur',()=>cancelDrag?.());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelDrag?.()});
+let revealedRoom=null;
+function closeRoomAction(){revealedRoom?.close()}
+document.addEventListener('pointerdown',e=>{
+ if(revealedRoom&&!revealedRoom.el.contains(e.target))closeRoomAction()
+},true);
+$('rooms').addEventListener('scroll',closeRoomAction,{passive:true});
+$('roomSearch').addEventListener('input',closeRoomAction);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeRoomAction()});
 function roomActions(b,id){
- const w=node('div','roomWrap'),del=btn('',()=>forgetRoom(id),'erase');
+ const w=node('div','roomWrap'),del=btn('',()=>{settle(false);forgetRoom(id)},'erase');
  del.innerHTML=glyph('M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7');
  del.setAttribute('aria-label','Apagar '+rooms[id].title+' deste aparelho');
- let t,held=false;
- b.onpointerdown=()=>{held=false;t=setTimeout(()=>{held=true;buzz();forgetRoom(id)},550)};
- b.onpointerup=b.onpointercancel=b.onpointerleave=()=>clearTimeout(t);
- b.oncontextmenu=e=>{e.preventDefault();clearTimeout(t);if(!held)forgetRoom(id);held=true};
- b.addEventListener('click',e=>{if(held)e.stopImmediatePropagation()},true);
- w.append(b,del);return w
+ b.setAttribute('aria-description','Deslize à esquerda para mostrar Apagar.');
+ let start=null,blocked=false,opened=false;
+ const action={el:w,close:()=>settle(false)};
+ function shift(px){w.style.setProperty('--slide',-px+'px')}
+ function settle(show){
+  start=null;w.classList.remove('sliding');
+  if(show&&revealedRoom!==action)closeRoomAction();
+  if(show)revealedRoom=action;else if(revealedRoom===action)revealedRoom=null;
+  opened=show;del.disabled=!show;del.setAttribute('aria-hidden',String(!show));
+  b.setAttribute('aria-expanded',String(show));shift(show?78:0)
+ }
+ b.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  blocked=false;start={id:e.pointerId,x:e.clientX,y:e.clientY,from:opened?78:0};
+  b.setPointerCapture(e.pointerId)
+ };
+ b.onpointermove=e=>{
+  if(start?.id!==e.pointerId)return;
+  const dx=start.x-e.clientX,dy=Math.abs(start.y-e.clientY);
+  if(!start.drag){
+   if(Math.max(Math.abs(dx),dy)<8)return;
+   blocked=true;
+   if(dy>=Math.abs(dx)){settle(opened);return}
+   start.drag=true;w.classList.add('sliding')
+  }
+  start.pos=Math.max(0,Math.min(78,start.from+dx));shift(start.pos)
+ };
+ b.onpointerup=e=>{
+  if(start?.id!==e.pointerId)return;
+  settle(start.drag?start.pos>=39:opened)
+ };
+ b.onlostpointercapture=b.onpointercancel=e=>{if(start?.id===e.pointerId)settle(opened)};
+ b.oncontextmenu=e=>e.preventDefault();
+ b.onkeydown=e=>{
+  if(e.key==='ArrowLeft'||e.key==='Delete'){e.preventDefault();settle(true);del.focus()}
+  if(e.key==='ArrowRight')settle(false)
+ };
+ b.addEventListener('click',e=>{
+  if(blocked&&e.detail!==0||opened){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!blocked||!e.detail)settle(false);
+   blocked=false
+  }
+ },true);
+ w.append(b,del);settle(false);return w
 }
 async function forgetRoom(id){
  if(!rooms[id]||!await ask('Apagar “'+rooms[id].title+'” só deste aparelho? As mensagens continuam para o grupo. Guarde o convite para voltar.'))return;
@@ -82,7 +129,7 @@ function drawPage(index=-1){
   el.querySelector('summary').onclick=e=>{e.preventDefault();if(i===index)history.back();else{history.pushState({you:i},'');drawPage(i)}}
  });
  page.querySelector('h3').textContent=index<0?'Você':groups[index].querySelector('summary').textContent;
- page.querySelector('.lk').textContent='‹ Voltar';page.querySelector('.lk').onclick=()=>history.back();page.scrollTop=0
+ page.querySelector('.lk').textContent='‹ Voltar';page.querySelector('.lk').onclick=()=>history.back();$('prefScroll').scrollTop=0
 }
 $('navYou').onclick=()=>{if(!page.open){history.pushState({you:-1},'');drawPage()}else if(page.classList.contains('subpage'))history.back()};
 page.oncancel=e=>{e.preventDefault();history.back()};

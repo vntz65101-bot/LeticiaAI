@@ -9,7 +9,14 @@ body.joined header #status.off:before{background:var(--mu)}
 body.joined main>header button{min-width:32px;width:34px;height:38px;min-height:34px;background:transparent;padding:5px;color:var(--tx);flex:none}
 body.joined main>header #aiOpen{color:var(--pop);background:var(--tint);border-radius:50%;height:34px}
 #moreOpen svg{transform:rotate(90deg)}
-.roomWrap{display:flex;align-items:center;gap:5px}
+.roomWrap{position:relative;overflow:hidden;border-radius:20px;margin-bottom:9px;overflow:clip}
+#rooms .roomWrap .roomrow{margin:0;touch-action:pan-y pinch-zoom}
+#rooms .roomWrap .erase{position:absolute;left:calc(100% + 6px);width:72px;top:0;height:100%;background:#d4314a;color:white;border-radius:18px;opacity:1}
+#rooms .roomWrap .erase:disabled{pointer-events:none}
+.roomWrap>button{transform:translateX(var(--slide,0));transition:transform .23s cubic-bezier(.2,.78,.3,1)}
+#rooms .roomWrap button.roomrow{width:calc(100% + var(--slide,0px));transform:none;transition-property:width}
+#rooms .roomWrap.sliding>button{transition:none}
+@media(prefers-reduced-motion:reduce){.roomWrap>button{transition:none}}
 .roomWrap .roomrow{flex:1;overflow:hidden;-webkit-touch-callout:none;user-select:none}
 .roomWrap .roomrow span{min-width:0}
 .roomWrap .erase,.erase{color:var(--bad);background:transparent;padding:9px;min-width:38px}
@@ -51,14 +58,15 @@ body.joined main>header #aiOpen{color:var(--pop);background:var(--tint);border-r
 @keyframes orbitGlow{to{transform:rotate(-10deg) scaleY(.4);filter:drop-shadow(0 0 3px var(--ac))}}
 .dying .singularity{animation:arrive .22s reverse both}
 .cosmos{position:absolute;z-index:6;pointer-events:none}
-#preferences[open]{display:block;position:fixed;inset:0;box-sizing:border-box;width:min(100%,820px);height:var(--visible-height,100dvh);max-height:none;max-width:none;margin:0 auto;padding:env(safe-area-inset-top) 16px calc(110px + env(safe-area-inset-bottom));background:var(--bg);border:0;border-radius:0;animation:pageIn .22s both}
+#preferences[open]{display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;box-sizing:border-box;width:min(100%,820px);height:var(--visible-height,100dvh);max-height:none;max-width:none;margin:0 auto;padding:env(safe-area-inset-top) 16px max(12px,env(safe-area-inset-bottom));background:var(--bg);border:0;border-radius:0;animation:pageIn .22s both}
 #preferences::backdrop{background:var(--bg)}
-#preferences .sh{background:var(--bg)}
+#preferences .sh{background:var(--bg);flex:none}
+#prefScroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:12px}
 #preferences .profile{background:linear-gradient(115deg,var(--tint),var(--panel));border-radius:23px;padding:20px;margin:8px 0 20px}
-#preferences #bottomNav{position:fixed;display:flex;max-width:min(430px,93vw);background:var(--s1);margin:auto}
+#preferences #bottomNav{position:static;flex:none;display:flex;width:min(430px,100%);background:var(--s1);margin:8px auto 0}
 #preferences #navChats{background:none;color:var(--mu)}
 #preferences #navYou{background:var(--tint);color:var(--pop)}
-#preferences.subpage #preferencesContent>:not(details[open]),#preferences.subpage details summary,#preferences.subpage>.grp{display:none}
+#preferences.subpage #preferencesContent>:not(details[open]),#preferences.subpage details summary,#preferences.subpage #prefScroll>.grp{display:none}
 #preferences details[open]{animation:pageIn .2s both}
 @keyframes pageIn{from{opacity:.45;translate:15px 0}to{opacity:1;translate:0 0}}
 #studio .toolstrip,.lettering{display:flex;gap:6px;align-items:center;margin:7px 0}
