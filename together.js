@@ -15,7 +15,7 @@ function leaveSession(){
 }
 function closeWatch(){leaveSession();offer=null;playerReady=false;watchUI()}
 async function toggleSession(){
- if(hosting||following){leaveSession();return}
+ if(hosting||following){stop50();return}
  if(offer&&!offer.mine)return joinSession();
  if(!playerReady||!room||watchBusy)return;
  const h=hosting={room,id:random(),seq:0,t:0};watchBusy=true;watchUI();

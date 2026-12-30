@@ -180,3 +180,12 @@ body.joined main>header #aiOpen{color:var(--pop);background:var(--tint);border-r
 #videoPanel .extraDeck{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
 #chat .speaker.sounding51{background:var(--ac);color:var(--on);box-shadow:0 0 0 4px var(--tint)}
 #videoPanel .extraDeck.shortTools{grid-template-columns:1fr 1fr}
+
+#videoPanel #playerBar{touch-action:manipulation}
+#videoPanel #playerBar #playerClose{width:38px;min-width:38px;height:40px;touch-action:manipulation}
+#videoPanel #playerClose svg{pointer-events:none;width:21px;height:21px}
+#videoPanel .return51{color:var(--pop);font-size:13px;font-weight:600;height:40px;padding:0 3px;white-space:nowrap;touch-action:manipulation}
+#videoPanel .return51:not([hidden]) + #dragPlayer{min-width:16px;text-align:center;justify-content:center}
+#videoPanel[hidden]{display:none!important}
+#videoPanel .return51:not([hidden]) ~ #playerSearch{display:none}
+#videoPanel #playerBar #playerSize{min-width:34px;max-width:39px}

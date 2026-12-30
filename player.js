@@ -68,13 +68,28 @@ function fitPlayer(){
 }
 function setMode(mode){
  panel.hidden=false;panel.className=mode;dragBar.textContent=mode==='playing'?'⠿ '+(vertical?'Shorts':'Vídeo'):'⠿ Central de vídeos';
+ return51.hidden=mode!=='playing'||vertical;
+ if(!return51.hidden)dragBar.textContent='⠿';
  $('playerSize').hidden=$('playerMin').hidden=mode!=='playing';
  fitPlayer()
 }
-function stop50(){
- closeWatch();muted51=null;extra51.hidden=true;
- seqVideo++;seqSearch++;clearInterval(vtimer);yt50?.destroy?.();yt50=null;vf.replaceChildren();videoId='';panel.hidden=true;panel.className='';results50.replaceChildren()
+function stop50(keep=false){
+ const old=yt50;
+ seqVideo++;seqSearch++;clearInterval(vtimer);
+ yt50=null;videoId='';panel.hidden=true;panel.className='';
+ muted51=null;extra51.hidden=true;scrub=false;loadingNext=false;
+ try{closeWatch()}finally{
+  try{old?.destroy?.()}catch{}
+  vf.replaceChildren();
+  if(keep!==true)results50.replaceChildren()
+ }
 }
+function returnToVideos51(){
+ stop50(true);setMode('');panel.scrollTop=0
+}
+const return51=btn('‹ Voltar',returnToVideos51,'return51');
+return51.setAttribute('aria-label','Voltar à busca de vídeos');
+dragBar.before(return51);
 function ytAPI(){
  if(window.YT?.Player)return Promise.resolve();
  if(!api50)api50=new Promise((resolve,reject)=>{
@@ -165,7 +180,7 @@ async function search50YT(short=false){
 }
 $('playerClose').onclick=stop50;
 $('videoToggle').onclick=()=>{if(!panel.hidden&&!videoId)return stop50();if(videoId){stop50();return}setMode('')};
-$('playerSearch').onclick=()=>{stop50();setMode('');find50.focus()};
+$('playerSearch').onclick=()=>{returnToVideos51();find50.focus()};
 $('playerShare').onclick=()=>videoId&&send('send',{kind:'text',body:'https://www.youtube.com/'+(vertical?'shorts/':'watch?v=')+videoId});
 $('tabTT').onclick=()=>search50YT(true);$('tabYT').onclick=()=>find50.focus();
 find50.onkeydown=e=>{if(e.key==='Enter')search50YT()};
