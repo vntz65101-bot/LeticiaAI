@@ -203,3 +203,11 @@ body.joined main>header #aiOpen{color:var(--pop);background:var(--tint);border-r
 #activeAI>.aiStatus51,#typing>span:last-child{min-width:0;flex:1;overflow:hidden!important;white-space:nowrap;text-overflow:ellipsis}
 #activeAI>button,#activeAI>span:first-child,#typing>span:first-child{flex:none}
 #activeAI,#typing{min-width:0;max-width:100%;overflow:hidden}
+
+#models54{display:grid;gap:9px;min-width:0;margin:12px 0 18px}
+#modelList54{display:grid;gap:7px}
+#models54 .model54{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 4px;padding:12px;border-radius:16px;background:var(--s2);border:1px solid var(--line);color:var(--tx);text-align:left;width:100%;font-size:14px;white-space:normal}
+#models54 .model54[aria-pressed=true]{background:var(--tint);border-color:var(--pop)}
+#models54 .model54[aria-pressed=true] b:before{content:'✓ ';color:var(--pop)}
+#models54 .model54 small{color:var(--pop);font-size:11px}
+#models54 .model54 span,#models54>small{grid-column:1/-1;color:var(--mu);font-size:13px;line-height:1.4;font-weight:400}

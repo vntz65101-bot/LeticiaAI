@@ -132,8 +132,23 @@ function example(){
  'Personalizada':$('instructions').value||'Defina o tom nas instruções acima.'
  })[editing.style];
 }
+const models54=[
+ ['openai/gpt-oss-120b','GPT-OSS 120B','Padrão','Para explicar assuntos, comparar opções e resolver dúvidas com várias etapas.'],
+ ['qwen/qwen3.8-27b','Qwen 3.8 27B','Texto e fotos','Para testar outro jeito de conversar em português, analisar fotos e ler textos em prints. Em prévia na Groq.'],
+ ['openai/gpt-oss-20b','GPT-OSS 20B','Rápido','Para o papo do dia a dia e perguntas simples quando a prioridade é responder rápido.']
+];
+function selectModel54(id){
+ editing.model=models54.some(x=>x[0]===id)?id:models54[0][0];
+ for(const b of $('modelList54').children)b.setAttribute('aria-pressed',String(b.dataset.model===editing.model))
+}
+for(const [id,name,tag,desc] of models54){
+ const card=btn('',()=>selectModel54(id),'model54');
+ card.type='button';card.dataset.model=id;
+ card.append(node('b','',name),node('small','',tag),node('span','',desc));
+ $('modelList54').append(card)
+}
 function aiForm(c){
- editing=structuredClone(c);$('memory51').value=c.memory||'';
+ editing=structuredClone(c);selectModel54(c.model);$('memory51').value=c.memory||'';
  $('aiName').value=c.name;$('humor').value=c.humor;$('frequency').value=c.freq;$('instructions').value=c.instrucoes;
  const options=(target,field,arr)=>{
   const list=$(target);list.replaceChildren();
