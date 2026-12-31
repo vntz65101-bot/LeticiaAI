@@ -82,6 +82,7 @@ async function sync(){
   const start=Date.now(),d=await call('sync',{live:51,stamp:first?null:stamp51});
   if(epoch!==current)return;
   if(![4.9,5].includes(d.version))throw Error('Servidor em atualização');
+  if(!first&&atEnd&&!near())atEnd=false;
   offline51=0;latency51=Date.now()-start;receiveWatch(d,start);
   ai=d.config;manager=d.manager;revision=d.revision;participants=d.people;$('aiOpen').disabled=false;
   $('status').classList.remove('off');presence(participants);
@@ -109,7 +110,7 @@ async function sync(){
   for(const m of d.messages){
    if(m.kind==='deleted')loaded.delete(m.id);
    if(m.client_id)pending.delete(m.client_id);
-   if(!first&&!m.mine&&m.id>oldMax&&!atEnd)bottomUnread++;
+   if(!first&&!m.mine&&m.id>oldMax&&(!atEnd||!flags.scroll)&&!hidden.includes(m.id))bottomUnread++;
    if(flags.readAloud&&!first&&m.ai&&m.kind==='text'&&m.id>oldMax&&m.my_question&&!document.hidden)say51(m.body);
    messages.set(m.id,m)
   }
@@ -188,14 +189,14 @@ function tick(m){
  t.innerHTML=glyph(['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 6v6l4 2','m4 12 5 5L20 6','m1 12 5 5L16 6m-6 9 2 2L23 6','m1 12 5 5L16 6m-6 9 2 2L23 6'][state]);
  return t
 }
-function near(){return chat.scrollHeight-chat.scrollTop-chat.clientHeight<95}
+function near(){return chat.scrollHeight-chat.scrollTop-chat.clientHeight<=2}
 function toEnd(){atEnd=true;chat.scrollTop=chat.scrollHeight;bottomUnread=0;$('jump').hidden=true}
 function keepEnd(){if(room&&atEnd&&flags.scroll)toEnd()}
 $('jump').onclick=toEnd;
 let scrolling;
 chat.addEventListener('scroll',()=>{
  atEnd=near();$('jump').hidden=atEnd;
- if(atEnd)bottomUnread=0;
+ if(atEnd){bottomUnread=0;$('jump').dataset.count=''}
  clearTimeout(scrolling);scrolling=setTimeout(visibleNow,90)
 },{passive:true});
 new ResizeObserver(keepEnd).observe(chat);
@@ -258,6 +259,9 @@ function repaint(prepend=false){
  const rows=[...Array.from(messages.values()).sort((a,b)=>a.id-b.id).filter(m=>!hidden.has(m.id)),...[...pending.values()].filter(m=>m.room===room)];
  const key=JSON.stringify(rows.map(m=>[m.id,m.kind,m.edited,m.reply_body,m.receipt,m.reactions,m.votes,m.status,hidden.has(m.reply_to)]))+canPage;
  if(key===last)return;last=key;
+ const edge55=chat.getBoundingClientRect().top;
+ const anchor55=(!atEnd||prepend||!flags.scroll)&&!first?Array.from(chat.querySelectorAll('article[data-mid]')).find(a=>a.getBoundingClientRect().bottom>edge55):null;
+ const y55=anchor55?.getBoundingClientRect().top;
  const entries=[],used=new Set();
  if(canPage)entries.push(btn('Carregar anteriores',older,'older'));
  if(!rows.length){
@@ -286,9 +290,14 @@ function repaint(prepend=false){
   if(cursor===el)cursor=cursor.nextSibling;else chat.insertBefore(el,cursor);
   if(el.dataset.mid)visibility.observe(el)
  }
- if(prepend)chat.scrollTop=oldTop+chat.scrollHeight-oldHeight;
- else if(first||atEnd&&(flags.scroll||rows.at(-1)?.mine))toEnd();
- else chat.scrollTop=oldTop;
+ if(!prepend&&(first||atEnd&&(flags.scroll||rows.at(-1)?.mine)))toEnd();
+ else {
+  const target55=anchor55&&(bubbles.get(Number(anchor55.dataset.mid))||bubbles.get(anchor55.dataset.mid));
+  const dest55=target55?chat.scrollTop+target55.getBoundingClientRect().top-y55:oldTop+(prepend?chat.scrollHeight-oldHeight:0);
+  if(Math.abs(chat.scrollTop-dest55)>0.5)chat.scrollTop=dest55;
+  atEnd=near();$('jump').hidden=atEnd;
+  if(atEnd)bottomUnread=0;
+ }
  $('jump').dataset.count=bottomUnread?String(bottomUnread):'';
  requestAnimationFrame(visibleNow)
 }
