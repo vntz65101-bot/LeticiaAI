@@ -262,7 +262,7 @@ function repaint(prepend=false){
  const edge55=chat.getBoundingClientRect().top;
  const anchor55=(!atEnd||prepend||!flags.scroll)&&!first?Array.from(chat.querySelectorAll('article[data-mid]')).find(a=>a.getBoundingClientRect().bottom>edge55):null;
  const y55=anchor55?.getBoundingClientRect().top;
- const entries=[],used=new Set();
+ const entries=[],used=new Set(),arrivals56=[];
  if(canPage)entries.push(btn('Carregar anteriores',older,'older'));
  if(!rows.length){
   const el=node('div','intro');el.innerHTML=glyph(paths.star);el.append(node('b','','A sala é de vocês'),node('p','','Mande uma mensagem ou chame '+ai.name+' pelo nome.'),btn('Copiar convite',()=>$('invite').click()));entries.push(el)
@@ -278,7 +278,10 @@ function repaint(prepend=false){
   if(!a||a.signature!==sig){
    const old=a; a=bubble(m,grouped,old);a.signature=sig;
    if(old){visibility.unobserve(old);mediaObserver.unobserve(old);old.replaceWith(a)}
-   else if(!prepend&&!first&&moves())a.classList.add('new');
+   else if(!first&&!prepend&&!document.hidden&&moves()&&m.kind!=='deleted'){
+    if(m.mine){if(m.status==='pending')a.classList.add('new')}
+    else arrivals56.push(a)
+   }
    bubbles.set(m.id,a);
   }
   used.add(m.id);entries.push(a);
@@ -299,6 +302,18 @@ function repaint(prepend=false){
   if(atEnd)bottomUnread=0;
  }
  $('jump').dataset.count=bottomUnread?String(bottomUnread):'';
+ if(arrivals56.length&&typeof chat.animate==='function'){
+  if(!atEnd){
+   if(bottomUnread)$('jump').animate([{scale:'1'},{scale:'1.09',offset:.38},{scale:'1'}],{duration:300,easing:'ease-out'});
+  }else{
+   const edge=chat.getBoundingClientRect().top;
+   const visible=arrivals56.slice(-8).filter(el=>el.getBoundingClientRect().bottom>edge);
+   visible.forEach((el,i)=>el.animate([
+    {opacity:.15,scale:el.classList.contains('stk')?'.91':'.975',transformOrigin:'left bottom'},
+    {opacity:1,scale:'1',transformOrigin:'left bottom'}
+   ],{duration:prefs.anim==='Suaves'?360:255,delay:Math.min(420,i*105),fill:'backwards',easing:'cubic-bezier(.19,.78,.26,1)'}))
+  }
+ }
  requestAnimationFrame(visibleNow)
 }
 function format(a,body){
